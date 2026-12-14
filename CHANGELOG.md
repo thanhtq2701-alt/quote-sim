@@ -7,6 +7,12 @@ entry.
 
 ## 2026-12-14
 
+### Changed
+
+- A quote with any price from an older price list now waits for a manager, even with no discount.
+  Older prices can be lower, so they worked like a hidden discount that nobody reviewed. The audit
+  log says why a quote needs a manager. ([#11])
+
 ### Security
 
 - A connection can last at most 30 seconds in total. Before, a client that kept sending one byte at
@@ -87,3 +93,4 @@ entry.
 [#7]: https://github.com/thanhtq2701-alt/quote-sim/pull/7
 [#8]: https://github.com/thanhtq2701-alt/quote-sim/pull/8
 [#10]: https://github.com/thanhtq2701-alt/quote-sim/pull/10
+[#11]: https://github.com/thanhtq2701-alt/quote-sim/pull/11

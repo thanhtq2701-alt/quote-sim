@@ -13,6 +13,7 @@ from quote_sim.service import QuoteDesk
 from conftest import TEST_APPROVAL_POLICY, TEST_RULE_ID
 
 ABOVE_AUTO_APPROVE = Decimal("0.20")
+NO_DISCOUNT = Decimal("0")
 
 
 def draft_with_widget(
@@ -242,13 +243,53 @@ def test_agent_draft_to_sent_flow_records_every_step(
     ]
 
 
+def test_old_price_list_needs_manager_even_without_discount(desk: QuoteDesk) -> None:
+    quote_id = draft_with_widget(desk, discount=NO_DISCOUNT, price_list_version="test-v1")
+
+    submitted = desk.submit("sales-1", quote_id)
+
+    assert submitted.state is QuoteState.PENDING_APPROVAL
+
+
+def test_one_old_price_line_makes_whole_quote_need_manager(desk: QuoteDesk) -> None:
+    quote_id = draft_with_widget(desk, discount=NO_DISCOUNT, price_list_version=None)
+    desk.add_line(
+        "sales-1",
+        quote_id,
+        product_id="cable",
+        quantity=1,
+        discount=NO_DISCOUNT,
+        discount_rule_id=TEST_RULE_ID,
+        price_list_version="test-v1",
+    )
+
+    submitted = desk.submit("sales-1", quote_id)
+
+    assert submitted.state is QuoteState.PENDING_APPROVAL
+
+
+def test_price_list_published_before_submission_makes_draft_need_manager(
+    desk: QuoteDesk,
+) -> None:
+    quote_id = draft_with_widget(desk, discount=NO_DISCOUNT, price_list_version=None)
+    desk.price_lists.publish(PriceList("test-v3", {"widget": Decimal("12.00")}))
+
+    submitted = desk.submit("sales-1", quote_id)
+
+    assert submitted.state is QuoteState.PENDING_APPROVAL
+
+
 def test_submitter_may_send_auto_approved_quote_while_separation_is_undecided(
     desk: QuoteDesk, audit_log: AuditLog
 ) -> None:
     # Open question 4 (docs/PROJECT.md): with auto-approval, one SALES user can take a quote
     # from submit to the customer with no second person. Kept as an interim decision; if
     # sending is later separated like approval, this test should fail and be rewritten.
-    quote_id = draft_with_widget(desk, discount=TEST_APPROVAL_POLICY.auto_approve_threshold)
+    quote_id = draft_with_widget(
+        desk,
+        discount=TEST_APPROVAL_POLICY.auto_approve_threshold,
+        price_list_version=None,  # The newest list; an old one would need a manager.
+    )
     submitted = desk.submit("sales-1", quote_id)
     sent = desk.send("sales-1", quote_id)
 

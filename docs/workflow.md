@@ -28,7 +28,7 @@ flowchart TD
     Submit -->|Yes| Check{"Inputs, discounts, and evidence valid?"}
     Check -->|No| Failed["Reject attempt; record failed action in audit log"]
     Failed --> EditDraft
-    Check -->|Yes| Threshold{"Every discount <= auto-approval threshold?"}
+    Check -->|Yes| Threshold{"Every discount <= auto-approval threshold, and every price from the newest price list?"}
     Threshold -->|Yes| Auto["Policy approves; audit actor is policy and rule id is recorded"]
     Threshold -->|No| Pending["PENDING_APPROVAL"]
     Auto --> Approved["APPROVED"]
@@ -69,7 +69,7 @@ flowchart TD
 | Create a quote | AGENT or SALES | Quote inputs and available product prices | No | Quote id and initial state | Permission denied; unknown actor |
 | Add or edit DRAFT line items | AGENT or SALES | Product, quantity, discount, and price-list version; no cost or margin | No | Product id, price-list version, unit-price snapshot, and discount rule applied | Invalid quantity, unknown product, discount above the maximum, ambiguous discount (asked, not guessed), or invalid transition |
 | Submit for approval | SALES | Quote lines, discount limits, and each line's price evidence | No, if policy auto-approves; otherwise MANAGER review follows | Submission attempt and validation result | Permission denied; invalid transition; missing or invalid evidence; discount above the maximum |
-| Auto-approve eligible quote | Policy | Validated line discounts and the auto-approval threshold | No | Approval audit entry with actor `policy` and rule id | Quote fails validation or does not meet threshold |
+| Auto-approve eligible quote | Policy | Validated line discounts, the auto-approval threshold, and the newest price-list version | No | Approval audit entry with actor `policy` and rule id; otherwise the submission entry says why a manager is needed | Quote fails validation, a discount is above the threshold, or a line uses an older price list (owner decision) |
 | Review pending quote | MANAGER | Quote and its evidence; cost and margin may be viewed | Yes | Approval or rejection decision in audit log | Manager created or submitted the quote; invalid transition; permission denied |
 | Revise rejected quote | None (interim): every role is denied | Rejected quote | Would be needed again on resubmission | Denied attempt in audit log | Always denied until an authority is decided |
 | Send approved quote | SALES, including the submitter (interim) | Approved quote content | Approval has already occurred, by a MANAGER or by policy | Send action in audit log | Permission denied; invalid transition |
@@ -92,7 +92,8 @@ flowchart TD
   (interim). Only the policy threshold stands between drafting and the customer.
 - Every action, including denied or failed attempts and reads, is recorded in the append-only
   audit log.
-- Existing quote price snapshots do not change when a new price-list version is published.
+- Existing quote price snapshots do not change when a new price-list version is published. A draft
+  that still uses the older prices then needs a MANAGER when it is submitted (owner decision).
 
 ## Interim decisions (pending engineer review)
 
@@ -110,3 +111,7 @@ all nine open questions. Each question, the current behaviour, and the tests tha
 7. Reading a quote: audited, with cost/margin visibility.
 8. A request the agent did not understand: not audited; the person is asked.
 9. Reading the audit log: read-only copies to the caller; every role in the browser demo.
+
+Added later by the project owner, also pending engineer review:
+
+10. Old price lists (2026-12-14): a quote with any line priced from an older list needs a MANAGER.
