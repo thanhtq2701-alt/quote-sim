@@ -193,6 +193,17 @@ def test_unknown_viewer_returns_400(port: int) -> None:
     assert "unknown user" in result["error"]
 
 
+def test_reject_step_without_reason_field_returns_400(port: int) -> None:
+    reject = {"action": "reject", "actor": "manager-01", "quote_id": "Q-0001"}
+
+    status, result = post_replay(
+        port, {"viewer": "manager-01", "steps": [AGENT_DRAFT, SUBMIT, reject]}
+    )
+
+    assert status == 400
+    assert "reason must be a string" in result["error"]
+
+
 def test_non_json_content_type_returns_400(port: int) -> None:
     status, _, body = request(
         port, "POST", "/api/replay", b"viewer=sales-01", "application/x-www-form-urlencoded"

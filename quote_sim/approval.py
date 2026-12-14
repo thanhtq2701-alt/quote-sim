@@ -22,6 +22,8 @@ POLICY_ACTOR = "policy"
 REASON_DISCOUNT = "discount_above_threshold"
 REASON_OLD_PRICE_LIST = "old_price_list"
 
+MAX_REJECTION_REASON_LENGTH = 200
+
 
 class InvalidTransition(ValueError):
     """Identify a state change that is not part of the quote workflow."""
@@ -88,6 +90,7 @@ class ApprovalWorkflow:
                 state=QuoteState.PENDING_APPROVAL,
                 submitted_by=actor_id,
                 approved_by=None,
+                rejection_reason=None,
             )
             review_reasons = self._manager_review_reasons(quote)
             details: dict[str, object] = {"line_count": len(quote.line_items)}
@@ -130,8 +133,9 @@ class ApprovalWorkflow:
     def approve(self, quote: Quote, actor_id: str, role: Role) -> Quote:
         return self._manager_decision(quote, actor_id, role, Action.APPROVE_QUOTE)
 
-    def reject(self, quote: Quote, actor_id: str, role: Role) -> Quote:
-        return self._manager_decision(quote, actor_id, role, Action.REJECT_QUOTE)
+    def reject(self, quote: Quote, actor_id: str, role: Role, reason: str) -> Quote:
+        """Require a reason: without one, sales cannot know what to fix when revising."""
+        return self._manager_decision(quote, actor_id, role, Action.REJECT_QUOTE, reason)
 
     def revise(self, quote: Quote, actor_id: str, role: Role) -> Quote:
         return self._apply_transition(
@@ -218,6 +222,7 @@ class ApprovalWorkflow:
         actor_id: str,
         role: Role,
         action: Action,
+        reason: str | None = None,
     ) -> Quote:
         try:
             check_permission(role, action)
@@ -226,8 +231,18 @@ class ApprovalWorkflow:
                 raise PermissionDenied(
                     "a quote creator or submitter cannot approve or reject it"
                 )
+            if action is Action.REJECT_QUOTE:
+                # Checked last, so someone who may not decide is told that, not "add a reason".
+                reason = _clean_rejection_reason(reason)
+                return self._make_transition(
+                    replace(quote, rejection_reason=reason),
+                    actor_id,
+                    role,
+                    action,
+                    {"rejection_reason": reason},
+                )
             return self._make_transition(quote, actor_id, role, action)
-        except (InvalidTransition, PermissionDenied) as error:
+        except (InvalidTransition, PermissionDenied, ValidationError) as error:
             self._record_failure(quote, actor_id, role, action, error)
             raise
 
@@ -252,6 +267,7 @@ class ApprovalWorkflow:
         actor_id: str,
         role: Role,
         action: Action,
+        details: Mapping[str, object] = MappingProxyType({}),
     ) -> Quote:
         target_state = TRANSITIONS[(quote.state, action)]
         if action == Action.APPROVE_QUOTE:
@@ -273,7 +289,7 @@ class ApprovalWorkflow:
             role.value,
             action.value,
             updated_quote.state,
-            {},
+            details,
         )
         return updated_quote
 
@@ -335,3 +351,14 @@ class ApprovalWorkflow:
             raise ValueError("auto_approve_threshold must be a Decimal between 0 and 1")
         if not isinstance(policy.rule_id, str) or not policy.rule_id.strip():
             raise ValueError("rule_id must be a non-empty string")
+
+
+def _clean_rejection_reason(reason: object) -> str:
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValidationError("a rejection needs a reason")
+    cleaned = reason.strip()
+    if len(cleaned) > MAX_REJECTION_REASON_LENGTH:
+        raise ValidationError(
+            f"a rejection reason can have at most {MAX_REJECTION_REASON_LENGTH} characters"
+        )
+    return cleaned

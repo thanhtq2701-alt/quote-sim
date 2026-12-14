@@ -52,7 +52,7 @@ const SCENARIOS = [
       { action: "send", actor: agent, quote_id: "Q-0001" },
       { action: "submit", actor: "sales-01", quote_id: "Q-0001" },
       { action: "approve", actor: "sales-01", quote_id: "Q-0001" },
-      { action: "reject", actor: "manager-02", quote_id: "Q-0001" },
+      { action: "reject", actor: "manager-02", quote_id: "Q-0001", reason: "Discount is too high for this order." },
     ],
   },
 ];
@@ -153,6 +153,13 @@ function perform(step) {
   return replaySteps([...state.steps, step]);
 }
 
+/** Returns null when the person cancels; the server checks that the reason is not empty. */
+function askRejectionReason(quoteId) {
+  return window.prompt(
+    `Why is ${quoteId} rejected? Every role can read this, so do not mention cost or margin.`,
+  );
+}
+
 // ----- rendering -------------------------------------------------------------------------------
 
 function render() {
@@ -238,6 +245,7 @@ function renderQuote(quote) {
       h("span", { class: `state ${quote.state}` }, STATE_LABELS[quote.state] || quote.state),
     ),
     h("p", { class: "quote-meta" }, people.join(" · ")),
+    quote.rejection_reason ? h("p", { class: "quote-meta" }, `Rejection reason: ${quote.rejection_reason}`) : null,
     renderStepper(quote.state),
     h("div", { class: "table-wrap" }, renderLines(quote)),
     h(
@@ -256,7 +264,13 @@ function renderQuote(quote) {
               title: permitted
                 ? `${label} as ${state.actor}`
                 : `${roleOf(state.actor)} is not permitted — try it to see the denial being audited`,
-              onclick: () => perform({ action, actor: state.actor, quote_id: quote.quote_id }),
+              onclick: () => {
+                const step = { action, actor: state.actor, quote_id: quote.quote_id };
+                if (action !== "reject") return perform(step);
+                // Someone who may not reject is refused anyway, so do not ask them for a reason.
+                const reason = permitted ? askRejectionReason(quote.quote_id) : "";
+                if (reason !== null) perform({ ...step, reason });
+              },
             },
             label,
           );

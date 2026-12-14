@@ -9,6 +9,8 @@ entry.
 
 ### Added
 
+- A manager must say why a quote is rejected. Sales see the reason on the quote while they fix it,
+  and the audit log keeps it. ([#15])
 - Sales can rework quotes instead of starting over. A rejected quote can be revised, and an approved
   one can be edited; both return to draft and must be submitted and approved again. Prices already
   on the quote stay the same. ([#14])
@@ -110,3 +112,4 @@ entry.
 [#12]: https://github.com/thanhtq2701-alt/quote-sim/pull/12
 [#13]: https://github.com/thanhtq2701-alt/quote-sim/pull/13
 [#14]: https://github.com/thanhtq2701-alt/quote-sim/pull/14
+[#15]: https://github.com/thanhtq2701-alt/quote-sim/pull/15

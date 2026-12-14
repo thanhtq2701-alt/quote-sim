@@ -103,6 +103,7 @@ def quote_json(view: QuoteView) -> dict[str, Any]:
         "creator_id": view.creator_id,
         "submitted_by": view.submitted_by,
         "approved_by": view.approved_by,
+        "rejection_reason": view.rejection_reason,
         "lines": [line_json(line) for line in view.lines],
         "subtotal": money(view.subtotal),
         "vat": money(view.vat),

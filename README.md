@@ -55,6 +55,7 @@ review; until then, open points use interim decisions listed at the end of that 
   have been chosen; tests use named values only to verify the boundary behavior.
 - Audit entries use an injectable timezone-aware UTC clock. Sales may rework a
   rejected or an approved quote; it returns to draft and must be submitted and approved again.
+  A rejection needs a reason, which stays on the quote until it is submitted again.
 - Price lists are versioned fake JSON files with Decimal prices; each quote line keeps its source
   version, unit-price snapshot, and explicit discount-rule id. Submission requires valid evidence.
 - The demo's named pricing and approval values are illustrative scenario inputs, not application
@@ -126,18 +127,18 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 173 tests passed.
+Verified with `python -m pytest -q`: 179 tests passed.
 
 - `tests/test_access.py` — 20 tests.
 - `tests/test_agent.py` — 23 tests.
-- `tests/test_approval.py` — 21 tests.
+- `tests/test_approval.py` — 24 tests.
 - `tests/test_check_data.py` — 7 tests.
 - `tests/test_demo.py` — 4 tests.
 - `tests/test_evidence.py` — 16 tests.
 - `tests/test_interpret.py` — 9 tests.
 - `tests/test_pricing.py` — 14 tests.
-- `tests/test_server.py` — 21 tests.
-- `tests/test_service.py` — 25 tests.
+- `tests/test_server.py` — 22 tests.
+- `tests/test_service.py` — 27 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.
 
@@ -150,13 +151,34 @@ This is a small rule-based simulator using fake data, without persistent storage
 delivery. The standard-library web server is an educational demo, not a production-hardened service;
 it has no accounts and must not receive real customer or pricing data. The public demo runs on
 Render's free plan, so it sleeps after 15 idle minutes and may be restarted at any time. The workflow is a draft and
-is subject to engineer review. A rejection does not record a reason yet. Who may revise, edit, and
+is subject to engineer review. Who may revise, edit, and
 send a quote are decisions by the project owner while the engineer review is pending; see the open
 questions in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## AI assistance
 
-AI assistance helped draft and explain code, tests, and documentation. The project owner supplied
-the domain brief, technical constraints, and phase plan, and reviews the changes and makes the
-project decisions. The demo uses explicitly named sample values; it does not claim that they are
-real business rules or defaults.
+Most of the code, tests, and documentation in this repository was written by AI assistants and
+directed by the project owner. GitHub Copilot co-authored the first version (2026-11-05); Claude has
+written most changes since then, including this section.
+
+**What the project owner did**
+
+- Wrote the brief: the problem, the roles, the quote states, and the approval and evidence rules.
+- Set the limits: standard library and pytest only, `Decimal` for money, fake data only, no real
+  LLM, and no running cost.
+- Approved a written plan, and the list of new tests where there were any, before the AI changed
+  the code.
+- Ran the Git commands and merged each pull request.
+- Made the open decisions, choosing between options the AI compared: who may revise or edit a quote,
+  when a second person is needed, and what happens with old price lists.
+
+**What the AI did**
+
+- Wrote the code, tests, and documentation, and explained them.
+- Found problems and suggested fixes, such as an old price list that worked like a hidden discount.
+- Checked its own work, for example by confirming that new tests fail on the old code.
+
+**What this does not prove**
+
+Passing tests show that the code does what the tests say, not that the business rules are right. No
+engineer has reviewed the workflow yet, and the sample values are not real business rules.

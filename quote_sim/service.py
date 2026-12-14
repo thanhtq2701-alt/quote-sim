@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from decimal import Decimal
 
-from quote_sim.access import Action, PermissionDenied, check_permission
+from quote_sim.access import Action, PermissionDenied, Role, check_permission
 from quote_sim.approval import ApprovalPolicy, ApprovalWorkflow, InvalidTransition
 from quote_sim.audit import AuditEntry, AuditLog
 from quote_sim.costs import CostSheet
@@ -173,8 +173,11 @@ class QuoteDesk:
     def approve(self, actor_id: str, quote_id: str) -> Quote:
         return self._transition(actor_id, quote_id, Action.APPROVE_QUOTE, self._workflow.approve)
 
-    def reject(self, actor_id: str, quote_id: str) -> Quote:
-        return self._transition(actor_id, quote_id, Action.REJECT_QUOTE, self._workflow.reject)
+    def reject(self, actor_id: str, quote_id: str, reason: str) -> Quote:
+        def reject_with_reason(quote: Quote, user_id: str, role: Role) -> Quote:
+            return self._workflow.reject(quote, user_id, role, reason)
+
+        return self._transition(actor_id, quote_id, Action.REJECT_QUOTE, reject_with_reason)
 
     def revise(self, actor_id: str, quote_id: str) -> Quote:
         return self._transition(actor_id, quote_id, Action.REVISE_QUOTE, self._workflow.revise)

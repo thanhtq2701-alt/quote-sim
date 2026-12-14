@@ -130,6 +130,11 @@ def _remove_line(desk: QuoteDesk, step: Mapping[str, Any]) -> StepResult:
     return StepResult(ok=True, message=f"line removed from {quote.quote_id}")
 
 
+def _reject(desk: QuoteDesk, step: Mapping[str, Any]) -> StepResult:
+    quote = desk.reject(_text(step, "actor"), _text(step, "quote_id"), _text(step, "reason"))
+    return StepResult(ok=True, message=f"{quote.quote_id} is now {quote.state.value}")
+
+
 def _transition_handler(
     method_name: str,
 ) -> Callable[[QuoteDesk, Mapping[str, Any]], StepResult]:
@@ -147,7 +152,7 @@ STEP_HANDLERS: Mapping[str, Callable[[QuoteDesk, Mapping[str, Any]], StepResult]
     "remove_line": _remove_line,
     "submit": _transition_handler("submit"),
     "approve": _transition_handler("approve"),
-    "reject": _transition_handler("reject"),
+    "reject": _reject,
     "revise": _transition_handler("revise"),
     "send": _transition_handler("send"),
 }
