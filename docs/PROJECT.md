@@ -107,13 +107,19 @@ marked *Owner decision*; they are still waiting for the engineer review too.
 
 **Authority and workflow**
 
-1. **Who may revise a rejected quote (REJECTED → DRAFT)?** Every role is currently denied, and
-   each attempt is audited. Pinned by `test_rejected_quote_cannot_be_revised_while_authority_is_tbd`.
+1. **Who may revise a rejected quote (REJECTED → DRAFT)?** *Owner decision (2026-12-14), not an
+   engineer answer:* any SALES user, as for any other draft. AGENT and MANAGER are denied. A
+   rejection does not record a reason yet, and a revised quote whose discounts are now within the
+   threshold can be approved by the policy without going back to the manager. Pinned by
+   `test_any_sales_user_can_revise_rejected_quote_and_submitter_is_cleared` and
+   `test_other_roles_cannot_revise_rejected_quote_and_attempt_is_logged`.
 2. **Who may edit an approved quote (it returns to DRAFT and loses its approval), and which price
-   list do edited lines use: the line's original version or the newest one?** Every role is
-   currently denied, and each attempt is audited. Pinned by
-   `test_approved_quote_cannot_be_edited_while_authority_is_tbd` and
-   `test_editing_approved_quote_is_denied_until_authority_is_decided`.
+   list do edited lines use: the line's original version or the newest one?** *Owner decision
+   (2026-12-14), not an engineer answer:* any SALES user. Lines already on the quote keep their
+   original version; a new line uses the newest one unless another is chosen, as in any draft.
+   Pinned by `test_editing_approved_quote_returns_it_to_draft_and_clears_approval`,
+   `test_agent_cannot_edit_approved_quote_and_approval_stays`, and
+   `test_editing_approved_line_keeps_its_original_price_list`.
 3. **Who may publish a new price-list version?** Today it is a file added to `data/` and listed in
    `config.py`; there is no publishing role.
 4. **May the person who submitted a quote also send it, or should sending be separated like
@@ -160,8 +166,9 @@ marked *Owner decision*; they are still waiting for the engineer review too.
   so unusual wording leads to a question, not a wrong quote.
 - Published price-list files are not protected against being edited in place; the rule "a
   published version never changes" is enforced in memory and by review, not by the file system.
-- A rejected quote cannot be reworked and an approved quote cannot be edited: both paths exist in
-  the transition table but no role may use them until questions 1 and 2 are answered.
+- A manager cannot write down why a quote was rejected (question 1).
+- In the browser demo, removing a line from an approved quote clears its approval at once, without
+  asking for confirmation.
 - A quote the policy approved needs a second SALES user to send it (question 4), so a team with
   only one could not send small orders.
 

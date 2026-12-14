@@ -238,42 +238,34 @@ def test_non_manager_cannot_make_decision_and_attempt_is_logged(decision: str) -
     assert audit_log.entries[-1].details["result"] == "denied"
 
 
-def test_rejected_quote_cannot_be_revised_while_authority_is_tbd() -> None:
-    workflow, audit_log = make_workflow()
-    quote = Quote(
+def make_rejected_quote() -> Quote:
+    return Quote(
         quote_id="quote-1",
-        creator_id="sales-1",
+        creator_id="agent-1",
+        line_items=(make_line_item("0.20"),),
         state=QuoteState.REJECTED,
+        submitted_by="sales-1",
     )
 
-    with pytest.raises(PermissionDenied):
-        workflow.revise(quote, "sales-1", Role.SALES)
 
-    assert quote.state is QuoteState.REJECTED
-    assert audit_log.entries[-1].details["result"] == "denied"
+def test_any_sales_user_can_revise_rejected_quote_and_submitter_is_cleared() -> None:
+    # Question 1 (docs/PROJECT.md), owner decision: sales-2 did not create or submit this quote.
+    workflow, _ = make_workflow()
+
+    revised = workflow.revise(make_rejected_quote(), "sales-2", Role.SALES)
+
+    assert revised.state is QuoteState.DRAFT
+    assert revised.submitted_by is None
 
 
-def test_approved_quote_cannot_be_edited_while_authority_is_tbd() -> None:
+@pytest.mark.parametrize("role", [Role.AGENT, Role.MANAGER])
+def test_other_roles_cannot_revise_rejected_quote_and_attempt_is_logged(role: Role) -> None:
     workflow, audit_log = make_workflow()
-    quote = Quote(
-        quote_id="quote-1",
-        creator_id="sales-1",
-        line_items=(make_line_item("0.10"),),
-        state=QuoteState.APPROVED,
-        submitted_by="sales-2",
-        approved_by="policy",
-    )
 
     with pytest.raises(PermissionDenied):
-        workflow.edit_approved(
-            quote,
-            "sales-1",
-            Role.SALES,
-            (make_line_item("0.05"),),
-        )
+        workflow.revise(make_rejected_quote(), "someone-1", role)
 
-    assert quote.state is QuoteState.APPROVED
-    assert quote.approved_by == "policy"
+    assert audit_log.entries[-1].action == "revise_quote"
     assert audit_log.entries[-1].details["result"] == "denied"
 
 

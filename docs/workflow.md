@@ -40,12 +40,14 @@ flowchart TD
     Review --> Outcome{"Approve or reject?"}
     Outcome -->|Approve| Approved
     Outcome -->|Reject| Rejected["REJECTED"]
-    Rejected --> Revise["Revise to DRAFT: denied for every role, attempt audited (interim)"]
+    Rejected --> Revise["SALES revises: back to DRAFT"]
+    Revise --> EditDraft
 
     Approved --> Send{"SALES sends? Not the submitter if the policy approved"}
     Send -->|Yes| Sent["SENT (final)"]
     Send -->|No| Approved
-    Approved --> EditApproved["Edit approved quote: denied for every role, attempt audited (interim)"]
+    Approved --> EditApproved["SALES edits a line: approval cleared, back to DRAFT"]
+    EditApproved --> EditDraft
 
     Read["Any role reads a quote; cost and margin only for MANAGER"] -.-> Audit["Append-only audit log: every action, including denied and failed attempts and reads"]
     Create -.-> Audit
@@ -71,9 +73,9 @@ flowchart TD
 | Submit for approval | SALES | Quote lines, discount limits, and each line's price evidence | No, if policy auto-approves; otherwise MANAGER review follows | Submission attempt and validation result | Permission denied; invalid transition; missing or invalid evidence; discount above the maximum |
 | Auto-approve eligible quote | Policy | Validated line discounts, the auto-approval threshold, and the newest price-list version | No | Approval audit entry with actor `policy` and rule id; otherwise the submission entry says why a manager is needed | Quote fails validation, a discount is above the threshold, or a line uses an older price list (owner decision) |
 | Review pending quote | MANAGER | Quote and its evidence; cost and margin may be viewed | Yes | Approval or rejection decision in audit log | Manager created or submitted the quote; invalid transition; permission denied |
-| Revise rejected quote | None (interim): every role is denied | Rejected quote | Would be needed again on resubmission | Denied attempt in audit log | Always denied until an authority is decided |
+| Revise rejected quote | SALES (owner decision) | Rejected quote | Yes, unless the policy approves the new submission | Revision in audit log; the submitter is cleared | Permission denied; invalid transition |
 | Send approved quote | SALES; not the submitter when the policy approved (owner decision) | Approved quote content | Approval has already occurred, by a MANAGER or by policy; after a policy approval a second SALES user must send | Send action in audit log | Permission denied; submitter sends a policy-approved quote; invalid transition |
-| Edit an APPROVED quote | None (interim): every role is denied | Approved quote | Would clear the approval; the quote would need approval again | Denied attempt in audit log; price-list choice for edited lines is undecided | Always denied until an editor is decided |
+| Edit an APPROVED quote | SALES (owner decision) | Approved quote and product prices; no cost or margin | Yes, unless the policy approves the new submission | What was changed, and the return to DRAFT; lines already on the quote keep their price-list version | Permission denied; same input checks as a draft edit |
 | Read a quote | AGENT, SALES, MANAGER, or VIEWER | Quote fields allowed for the role; cost/margin only for MANAGER | No | Read entry in audit log, including whether cost and margin were visible (interim) | Unknown actor or unknown quote id |
 | Read the audit log | Library: whoever holds the desk gets read-only copies. Browser demo: every role sees the whole log (interim) | All audit entries, including reasons for denials | No | None | None; entries cannot be modified or deleted |
 | Record an action | System audit facility | Actor id and role, action, quote id, state change, details, and timestamp | No | Append-only audit record; denied and failed attempts are included | Audit write failure must be surfaced; records have no modify/delete API |
@@ -82,8 +84,9 @@ flowchart TD
 
 - Allowed state changes are `DRAFT -> PENDING_APPROVAL`, `PENDING_APPROVAL -> APPROVED |
   REJECTED`, `REJECTED -> DRAFT`, and `APPROVED -> SENT`. Any other transition is invalid.
-- `REJECTED -> DRAFT` (revise) and editing an `APPROVED` quote exist in the transition table, but
-  no role may use them yet (interim), so a rejected quote cannot currently be reworked.
+- Any SALES user may revise a `REJECTED` quote or edit an `APPROVED` one (owner decisions). Both
+  return it to `DRAFT`, clear the submitter and the approval, and need a new submission. Lines that
+  stay keep their original price-list version; AGENT and MANAGER are denied.
 - `SENT` is final: no edits or further transitions.
 - AGENT and SALES cannot see cost or margin. VIEWER is read-only and cannot see cost or margin.
 - SALES may submit and send, but cannot approve. MANAGER may approve or reject but cannot decide a
@@ -98,11 +101,12 @@ flowchart TD
 ## Interim decisions (pending engineer review)
 
 The engineer was not available. On 2026-11-15 the project owner kept the current behaviour for
-all nine open questions; question 4 has changed since. Each question, the current behaviour, and
+all nine open questions; questions 1, 2, and 4 have changed since. Each question, the current behaviour, and
 the tests that pin it are in [PROJECT.md](PROJECT.md#open-questions-pending-engineer-review).
 
-1. Revise a rejected quote: denied for every role.
-2. Edit an approved quote: denied for every role; price-list choice for edited lines undecided.
+1. Revise a rejected quote: any SALES user, since 2026-12-14 (owner decision).
+2. Edit an approved quote: any SALES user, since 2026-12-14 (owner decision). The approval is
+   cleared; lines already on the quote keep their price-list version.
 3. Publish a price-list version: no role; a file plus a `config.py` entry.
 4. Send: any SALES user. Since 2026-12-14 (owner decision) the submitter may not send a quote the
    policy approved.
