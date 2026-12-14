@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from quote_sim.access import PermissionDenied, Role
+from quote_sim.access import PermissionDenied
 from quote_sim.approval import InvalidTransition
 from quote_sim.audit import AuditLog
 from quote_sim.evidence import PriceList
@@ -279,23 +279,34 @@ def test_price_list_published_before_submission_makes_draft_need_manager(
     assert submitted.state is QuoteState.PENDING_APPROVAL
 
 
-def test_submitter_may_send_auto_approved_quote_while_separation_is_undecided(
-    desk: QuoteDesk, audit_log: AuditLog
-) -> None:
-    # Open question 4 (docs/PROJECT.md): with auto-approval, one SALES user can take a quote
-    # from submit to the customer with no second person. Kept as an interim decision; if
-    # sending is later separated like approval, this test should fail and be rewritten.
+def auto_approved_quote(desk: QuoteDesk) -> str:
+    """Submitted by sales-1 and approved by the policy: at the threshold, on the newest prices."""
     quote_id = draft_with_widget(
         desk,
         discount=TEST_APPROVAL_POLICY.auto_approve_threshold,
-        price_list_version=None,  # The newest list; an old one would need a manager.
+        price_list_version=None,
     )
-    submitted = desk.submit("sales-1", quote_id)
-    sent = desk.send("sales-1", quote_id)
+    assert desk.submit("sales-1", quote_id).approved_by == "policy"
+    return quote_id
 
-    assert submitted.approved_by == "policy"
-    assert sent.state is QuoteState.SENT
-    assert all(entry.role != Role.MANAGER.value for entry in audit_log.entries)
+
+def test_submitter_cannot_send_policy_approved_quote_and_attempt_is_logged(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    # Question 4 (docs/PROJECT.md), owner decision: without this rule one SALES user could take a
+    # quote from submission to the customer with no second person involved.
+    quote_id = auto_approved_quote(desk)
+
+    with pytest.raises(PermissionDenied, match="another sales user must send it"):
+        desk.send("sales-1", quote_id)
+
     last = audit_log.entries[-1]
-    assert (last.actor_id, last.action, last.to_state) == ("sales-1", "send_quote", QuoteState.SENT)
-    assert "result" not in last.details
+    assert (last.actor_id, last.action, last.to_state) == ("sales-1", "send_quote", None)
+    assert last.details["result"] == "denied"
+    assert desk.view("sales-1", quote_id).state is QuoteState.APPROVED
+
+
+def test_another_sales_user_can_send_policy_approved_quote(desk: QuoteDesk) -> None:
+    quote_id = auto_approved_quote(desk)
+
+    assert desk.send("sales-2", quote_id).state is QuoteState.SENT

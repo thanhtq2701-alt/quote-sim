@@ -42,7 +42,7 @@ flowchart TD
     Outcome -->|Reject| Rejected["REJECTED"]
     Rejected --> Revise["Revise to DRAFT: denied for every role, attempt audited (interim)"]
 
-    Approved --> Send{"SALES sends? The submitter may (interim)"}
+    Approved --> Send{"SALES sends? Not the submitter if the policy approved"}
     Send -->|Yes| Sent["SENT (final)"]
     Send -->|No| Approved
     Approved --> EditApproved["Edit approved quote: denied for every role, attempt audited (interim)"]
@@ -72,7 +72,7 @@ flowchart TD
 | Auto-approve eligible quote | Policy | Validated line discounts, the auto-approval threshold, and the newest price-list version | No | Approval audit entry with actor `policy` and rule id; otherwise the submission entry says why a manager is needed | Quote fails validation, a discount is above the threshold, or a line uses an older price list (owner decision) |
 | Review pending quote | MANAGER | Quote and its evidence; cost and margin may be viewed | Yes | Approval or rejection decision in audit log | Manager created or submitted the quote; invalid transition; permission denied |
 | Revise rejected quote | None (interim): every role is denied | Rejected quote | Would be needed again on resubmission | Denied attempt in audit log | Always denied until an authority is decided |
-| Send approved quote | SALES, including the submitter (interim) | Approved quote content | Approval has already occurred, by a MANAGER or by policy | Send action in audit log | Permission denied; invalid transition |
+| Send approved quote | SALES; not the submitter when the policy approved (owner decision) | Approved quote content | Approval has already occurred, by a MANAGER or by policy; after a policy approval a second SALES user must send | Send action in audit log | Permission denied; submitter sends a policy-approved quote; invalid transition |
 | Edit an APPROVED quote | None (interim): every role is denied | Approved quote | Would clear the approval; the quote would need approval again | Denied attempt in audit log; price-list choice for edited lines is undecided | Always denied until an editor is decided |
 | Read a quote | AGENT, SALES, MANAGER, or VIEWER | Quote fields allowed for the role; cost/margin only for MANAGER | No | Read entry in audit log, including whether cost and margin were visible (interim) | Unknown actor or unknown quote id |
 | Read the audit log | Library: whoever holds the desk gets read-only copies. Browser demo: every role sees the whole log (interim) | All audit entries, including reasons for denials | No | None | None; entries cannot be modified or deleted |
@@ -88,8 +88,8 @@ flowchart TD
 - AGENT and SALES cannot see cost or margin. VIEWER is read-only and cannot see cost or margin.
 - SALES may submit and send, but cannot approve. MANAGER may approve or reject but cannot decide a
   quote they created or submitted.
-- With auto-approval, one SALES user can submit and send a quote with no second person involved
-  (interim). Only the policy threshold stands between drafting and the customer.
+- Every sent quote involves at least two people: a MANAGER approved it, or the policy approved it
+  and someone other than the submitter sent it (owner decision).
 - Every action, including denied or failed attempts and reads, is recorded in the append-only
   audit log.
 - Existing quote price snapshots do not change when a new price-list version is published. A draft
@@ -98,13 +98,14 @@ flowchart TD
 ## Interim decisions (pending engineer review)
 
 The engineer was not available. On 2026-11-15 the project owner kept the current behaviour for
-all nine open questions. Each question, the current behaviour, and the tests that pin it are in
-[PROJECT.md](PROJECT.md#open-questions-pending-engineer-review).
+all nine open questions; question 4 has changed since. Each question, the current behaviour, and
+the tests that pin it are in [PROJECT.md](PROJECT.md#open-questions-pending-engineer-review).
 
 1. Revise a rejected quote: denied for every role.
 2. Edit an approved quote: denied for every role; price-list choice for edited lines undecided.
 3. Publish a price-list version: no role; a file plus a `config.py` entry.
-4. Send: any SALES user, including the submitter.
+4. Send: any SALES user. Since 2026-12-14 (owner decision) the submitter may not send a quote the
+   policy approved.
 5. Customer-requested discount: used as stated (within the maximum); the volume-rule figure is
    noted for the approver.
 6. Maximum discount, auto-approval threshold, VAT: illustrative demo values only (30%, 10%, 10%).

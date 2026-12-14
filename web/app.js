@@ -24,12 +24,12 @@ const PROGRESS = ["draft", "pending_approval", "approved", "sent"];
 const SCENARIOS = [
   {
     title: "Small order, auto-approved",
-    text: "No discount, so the policy approves on submit — no manager needed.",
+    text: "No discount, so the policy approves on submit. No manager needed, but a second sales user must send it.",
     actor: "sales-01",
     steps: (agent) => [
       { action: "agent_draft", actor: agent, request: "3 x sample-widget, 4 x sample-cable" },
       { action: "submit", actor: "sales-01", quote_id: "Q-0001" },
-      { action: "send", actor: "sales-01", quote_id: "Q-0001" },
+      { action: "send", actor: "sales-02", quote_id: "Q-0001" },
     ],
   },
   {
