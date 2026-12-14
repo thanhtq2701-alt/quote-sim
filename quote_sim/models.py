@@ -68,3 +68,5 @@ class Quote:
     state: QuoteState = QuoteState.DRAFT
     submitted_by: str | None = None
     approved_by: str | None = None
+    # Kept while the quote is reworked, so sales can see what to fix; cleared on resubmission.
+    rejection_reason: str | None = None

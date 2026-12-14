@@ -44,6 +44,7 @@ class QuoteView:
     total: Decimal
     cost_visible: bool
     total_margin: Decimal | None = None
+    rejection_reason: str | None = None
 
 
 def build_quote_view(
@@ -76,6 +77,7 @@ def build_quote_view(
         total=totals.total,
         cost_visible=cost_visible,
         total_margin=total_margin,
+        rejection_reason=quote.rejection_reason,
     )
 
 

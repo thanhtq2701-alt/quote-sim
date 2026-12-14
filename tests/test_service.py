@@ -233,10 +233,36 @@ def test_audit_says_what_was_changed_on_approved_quote(
     assert (entry.details["line_index"], entry.details["quantity"]) == (0, 5)
 
 
+def test_rejection_reason_is_audited_and_visible_to_sales(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    quote_id = draft_with_widget(desk)
+    desk.submit("sales-1", quote_id)
+
+    desk.reject("manager-1", quote_id, "Discount is too high")
+
+    assert audit_log.entries[-1].details["rejection_reason"] == "Discount is too high"
+    assert desk.view("sales-1", quote_id).rejection_reason == "Discount is too high"
+
+
+def test_rejection_reason_stays_while_reworking_and_clears_on_resubmission(
+    desk: QuoteDesk,
+) -> None:
+    quote_id = draft_with_widget(desk)
+    desk.submit("sales-1", quote_id)
+    desk.reject("manager-1", quote_id, "Discount is too high")
+
+    revised = desk.revise("sales-1", quote_id)
+    resubmitted = desk.submit("sales-1", quote_id)
+
+    assert revised.rejection_reason == "Discount is too high"
+    assert resubmitted.rejection_reason is None
+
+
 def test_rejected_quote_can_be_reworked_and_approved(desk: QuoteDesk) -> None:
     quote_id = draft_with_widget(desk)
     desk.submit("sales-1", quote_id)
-    desk.reject("manager-1", quote_id)
+    desk.reject("manager-1", quote_id, "Please add a cable")
 
     desk.revise("sales-1", quote_id)
     desk.add_line(

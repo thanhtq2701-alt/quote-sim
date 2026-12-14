@@ -39,7 +39,7 @@ flowchart TD
     Decision -->|Yes| Review["MANAGER reviews quote"]
     Review --> Outcome{"Approve or reject?"}
     Outcome -->|Approve| Approved
-    Outcome -->|Reject| Rejected["REJECTED"]
+    Outcome -->|"Reject, with a reason"| Rejected["REJECTED"]
     Rejected --> Revise["SALES revises: back to DRAFT"]
     Revise --> EditDraft
 
@@ -72,7 +72,7 @@ flowchart TD
 | Add or edit DRAFT line items | AGENT or SALES | Product, quantity, discount, and price-list version; no cost or margin | No | Product id, price-list version, unit-price snapshot, and discount rule applied | Invalid quantity, unknown product, discount above the maximum, ambiguous discount (asked, not guessed), or invalid transition |
 | Submit for approval | SALES | Quote lines, discount limits, and each line's price evidence | No, if policy auto-approves; otherwise MANAGER review follows | Submission attempt and validation result | Permission denied; invalid transition; missing or invalid evidence; discount above the maximum |
 | Auto-approve eligible quote | Policy | Validated line discounts, the auto-approval threshold, and the newest price-list version | No | Approval audit entry with actor `policy` and rule id; otherwise the submission entry says why a manager is needed | Quote fails validation, a discount is above the threshold, or a line uses an older price list (owner decision) |
-| Review pending quote | MANAGER | Quote and its evidence; cost and margin may be viewed | Yes | Approval or rejection decision in audit log | Manager created or submitted the quote; invalid transition; permission denied |
+| Review pending quote | MANAGER | Quote and its evidence; cost and margin may be viewed | Yes | Approval or rejection decision in audit log, with the rejection reason | Manager created or submitted the quote; invalid transition; permission denied |
 | Revise rejected quote | SALES (owner decision) | Rejected quote | Yes, unless the policy approves the new submission | Revision in audit log; the submitter is cleared | Permission denied; invalid transition |
 | Send approved quote | SALES; not the submitter when the policy approved (owner decision) | Approved quote content | Approval has already occurred, by a MANAGER or by policy; after a policy approval a second SALES user must send | Send action in audit log | Permission denied; submitter sends a policy-approved quote; invalid transition |
 | Edit an APPROVED quote | SALES (owner decision) | Approved quote and product prices; no cost or margin | Yes, unless the policy approves the new submission | What was changed, and the return to DRAFT; lines already on the quote keep their price-list version | Permission denied; same input checks as a draft edit |
@@ -87,6 +87,8 @@ flowchart TD
 - Any SALES user may revise a `REJECTED` quote or edit an `APPROVED` one (owner decisions). Both
   return it to `DRAFT`, clear the submitter and the approval, and need a new submission. Lines that
   stay keep their original price-list version; AGENT and MANAGER are denied.
+- A rejection needs a reason of at most 200 characters (owner decision). Every role can read it; it
+  stays on the quote until it is submitted again, and in the audit log for good.
 - `SENT` is final: no edits or further transitions.
 - AGENT and SALES cannot see cost or margin. VIEWER is read-only and cannot see cost or margin.
 - SALES may submit and send, but cannot approve. MANAGER may approve or reject but cannot decide a

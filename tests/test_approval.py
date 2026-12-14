@@ -6,7 +6,12 @@ from typing import Callable
 import pytest
 
 from quote_sim.access import PermissionDenied, Role
-from quote_sim.approval import ApprovalPolicy, ApprovalWorkflow, InvalidTransition
+from quote_sim.approval import (
+    MAX_REJECTION_REASON_LENGTH,
+    ApprovalPolicy,
+    ApprovalWorkflow,
+    InvalidTransition,
+)
 from quote_sim.audit import AuditLog
 from quote_sim.evidence import (
     MissingEvidence,
@@ -201,9 +206,32 @@ def test_eligible_manager_can_reject_pending_quote() -> None:
         make_pending_quote(),
         "manager-1",
         Role.MANAGER,
+        "Discount is too high",
     )
 
     assert rejected.state is QuoteState.REJECTED
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_rejection_without_reason_fails_and_is_logged(blank: str) -> None:
+    workflow, audit_log = make_workflow()
+
+    with pytest.raises(ValidationError, match="needs a reason"):
+        workflow.reject(make_pending_quote(), "manager-1", Role.MANAGER, blank)
+
+    assert audit_log.entries[-1].to_state is None
+    assert audit_log.entries[-1].details["result"] == "failed"
+
+
+def test_longest_rejection_reason_is_accepted_and_one_more_character_is_not() -> None:
+    workflow, _ = make_workflow()
+    longest = "x" * MAX_REJECTION_REASON_LENGTH
+
+    rejected = workflow.reject(make_pending_quote(), "manager-1", Role.MANAGER, longest)
+
+    assert rejected.rejection_reason == longest
+    with pytest.raises(ValidationError, match="at most 200 characters"):
+        workflow.reject(make_pending_quote(), "manager-1", Role.MANAGER, longest + "x")
 
 
 def test_creator_cannot_approve_quote_and_denial_is_logged() -> None:
@@ -227,13 +255,17 @@ def test_submitter_cannot_approve_quote_and_denial_is_logged() -> None:
     assert audit_log.entries[-1].details["result"] == "denied"
 
 
-@pytest.mark.parametrize("decision", ["approve", "reject"])
-def test_non_manager_cannot_make_decision_and_attempt_is_logged(decision: str) -> None:
+@pytest.mark.parametrize(
+    ("decision", "arguments"), [("approve", ()), ("reject", ("Discount is too high",))]
+)
+def test_non_manager_cannot_make_decision_and_attempt_is_logged(
+    decision: str, arguments: tuple[str, ...]
+) -> None:
     workflow, audit_log = make_workflow()
     quote = make_pending_quote()
 
     with pytest.raises(PermissionDenied):
-        getattr(workflow, decision)(quote, "sales-2", Role.SALES)
+        getattr(workflow, decision)(quote, "sales-2", Role.SALES, *arguments)
 
     assert audit_log.entries[-1].details["result"] == "denied"
 

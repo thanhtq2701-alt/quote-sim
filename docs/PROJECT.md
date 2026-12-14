@@ -109,8 +109,8 @@ marked *Owner decision*; they are still waiting for the engineer review too.
 
 1. **Who may revise a rejected quote (REJECTED → DRAFT)?** *Owner decision (2026-12-14), not an
    engineer answer:* any SALES user, as for any other draft. AGENT and MANAGER are denied. A
-   rejection does not record a reason yet, and a revised quote whose discounts are now within the
-   threshold can be approved by the policy without going back to the manager. Pinned by
+   rejection needs a reason, so sales know what to fix. A revised quote whose discounts are now
+   within the threshold can be approved by the policy without going back to the manager. Pinned by
    `test_any_sales_user_can_revise_rejected_quote_and_submitter_is_cleared` and
    `test_other_roles_cannot_revise_rejected_quote_and_attempt_is_logged`.
 2. **Who may edit an approved quote (it returns to DRAFT and loses its approval), and which price
@@ -166,7 +166,8 @@ marked *Owner decision*; they are still waiting for the engineer review too.
   so unusual wording leads to a question, not a wrong quote.
 - Published price-list files are not protected against being edited in place; the rule "a
   published version never changes" is enforced in memory and by review, not by the file system.
-- A manager cannot write down why a quote was rejected (question 1).
+- Every role can read a rejection reason, and nothing stops a manager from typing cost or margin
+  into it. The browser page only warns against it.
 - In the browser demo, removing a line from an approved quote clears its approval at once, without
   asking for confirmation.
 - A quote the policy approved needs a second SALES user to send it (question 4), so a team with
