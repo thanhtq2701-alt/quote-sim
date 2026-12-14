@@ -17,6 +17,7 @@ server/             standard-library HTTP server: JSON API + static files
 tests/              pytest suite, one file per module
 tools/              maintenance scripts (python -m tools.check_data)
 web/                the browser page: index.html, app.js, styles.css (no build step)
+CHANGELOG.md        what changed, by day, with links to pull requests
 CLAUDE.md           the project brief and phase plan used with the AI assistant
 README.md           problem, decisions, how to run, test results
 ```

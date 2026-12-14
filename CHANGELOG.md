@@ -1,0 +1,81 @@
+# Changelog
+
+What changed in quote-sim, newest first. There are no numbered releases, so entries are grouped by
+the day they reached `main`, under the usual
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. New pull requests add their own
+entry.
+
+## 2026-12-12
+
+### Changed
+
+- The automated checks run on Node.js 24, which removes a deprecation warning from every run. The
+  app itself did not change. ([#8])
+
+## 2026-11-24
+
+### Added
+
+- **The simulator is online** at https://quote-sim.onrender.com, with fake data only. A new version
+  goes live only after the automated checks pass. ([#5], [#6])
+
+### Security
+
+- Deeply nested JSON gets a clear error (HTTP 400) instead of a dropped connection. ([#7])
+- Connections that stay idle for 10 seconds are closed, now also while the headers are being
+  sent. ([#7])
+- Browsers are told to use only HTTPS for the site. ([#7])
+
+## 2026-11-18
+
+### Added
+
+- A test that records a known gap: when the policy approves a quote automatically, one salesperson
+  can submit and send it with no second person involved. ([#3])
+
+### Changed
+
+- The nine open workflow questions have interim answers from the project owner. They stay open,
+  pending an engineer review. ([#3])
+- The workflow map was rewritten to match the current code. ([#3])
+- `main` is protected: every change needs a pull request that passes the automated checks. ([#4])
+- Text files use the same line endings on Windows and Linux. ([#4])
+
+## 2026-11-15
+
+### Added
+
+- **Browser simulator:** act as different roles, try three ready-made scenarios, and see every
+  attempt in the audit log, including refused ones. ([#1])
+- **Plain-English requests:** the rule-based agent drafts a quote from a sentence such as "we need
+  sixty widgets and 2 support plans", and asks instead of guessing when something is
+  unclear. ([#1])
+- Managers see cost and margin; other roles do not. ([#1])
+- Automated checks on Python 3.11 to 3.14, a checker for the fake data files, and a project
+  overview. ([#1])
+
+### Removed
+
+- The first web demo, a simple form, which the browser simulator replaces. ([#1])
+
+### Fixed
+
+- On Windows, a rejected request sometimes ended in a dropped connection instead of an error
+  message. ([#2])
+
+## 2026-11-05
+
+### Added
+
+- **First working version:** exact decimal money, role permissions, manager approval, versioned
+  price lists as evidence, an append-only audit log, a terminal demo, and a simple web form. It was
+  committed directly, before the project used pull requests.
+
+[#1]: https://github.com/thanhtq2701-alt/quote-sim/pull/1
+[#2]: https://github.com/thanhtq2701-alt/quote-sim/pull/2
+[#3]: https://github.com/thanhtq2701-alt/quote-sim/pull/3
+[#4]: https://github.com/thanhtq2701-alt/quote-sim/pull/4
+[#5]: https://github.com/thanhtq2701-alt/quote-sim/pull/5
+[#6]: https://github.com/thanhtq2701-alt/quote-sim/pull/6
+[#7]: https://github.com/thanhtq2701-alt/quote-sim/pull/7
+[#8]: https://github.com/thanhtq2701-alt/quote-sim/pull/8
