@@ -196,7 +196,7 @@ function renderBanner() {
   banner.hidden = false;
   banner.className = `banner ${state.banner.kind}`;
   const options = state.banner.options || [];
-  banner.replaceChildren(
+  const parts = [
     h("strong", {}, state.banner.title),
     state.banner.notes.length ? h("ul", {}, state.banner.notes.map((note) => h("li", {}, note))) : null,
     options.length
@@ -204,7 +204,9 @@ function renderBanner() {
         h("button", { class: "button", type: "button", onclick: () => replaySteps(option.steps) }, option.label),
       ))
       : null,
-  );
+  ];
+  // Unlike h(), replaceChildren() would show a missing part as the text "null".
+  banner.replaceChildren(...parts.filter(Boolean));
 }
 
 function renderQuotes() {
@@ -464,6 +466,7 @@ function renderSidebar() {
   $("policy").replaceChildren(
     h("dt", {}, "Max discount per line"), h("dd", {}, `${policy.max_discount_percent}%`),
     h("dt", {}, "Auto-approve if every line ≤"), h("dd", {}, `${policy.auto_approve_percent}%`),
+    h("dt", {}, "Auto-approve price list"), h("dd", {}, "latest only"),
     h("dt", {}, "VAT"), h("dd", {}, `${policy.vat_percent}%`),
     h("dt", {}, "Currency"), h("dd", {}, "USD, 2 decimals"),
   );
