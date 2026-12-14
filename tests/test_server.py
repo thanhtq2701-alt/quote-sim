@@ -1,14 +1,20 @@
 import json
 import socket
+import time
 from collections.abc import Iterator
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
-from threading import Thread
+from threading import Thread, Timer, enumerate as running_threads
 from typing import Any
 
 import pytest
 
-from server.app import MAX_REQUEST_BYTES, REQUEST_TIMEOUT_SECONDS, QuoteSimHandler
+from server.app import (
+    CONNECTION_DEADLINE_SECONDS,
+    MAX_REQUEST_BYTES,
+    REQUEST_TIMEOUT_SECONDS,
+    QuoteSimHandler,
+)
 from server.scenario import MAX_STEPS, StepFormatError, replay
 
 AGENT_DRAFT = {"action": "agent_draft", "actor": "agent-01", "request": "60 x sample-widget"}
@@ -244,6 +250,40 @@ def test_slow_client_is_disconnected_after_timeout(
         # The server closes the connection without answering. If it kept waiting, recv would
         # raise TimeoutError after our own 5 seconds and the test would fail.
         assert client.recv(1024) == b""
+
+
+def test_dripping_client_is_disconnected_at_connection_deadline(
+    port: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert QuoteSimHandler.connection_deadline == CONNECTION_DEADLINE_SECONDS
+    # Only the deadline is shortened. The idle timeout stays at 10 seconds, longer than this test
+    # runs, so it cannot be what disconnects the client.
+    monkeypatch.setattr(QuoteSimHandler, "connection_deadline", 0.5)
+    disconnected = False
+    give_up_at = time.monotonic() + 5
+    with socket.create_connection(("127.0.0.1", port), timeout=0.1) as client:
+        client.sendall(b"GET / HTTP/1.0\r\nX-Slow: ")
+        while not disconnected and time.monotonic() < give_up_at:
+            try:
+                client.sendall(b"a")
+                disconnected = client.recv(1024) == b""
+            except TimeoutError:
+                pass  # Still connected and waiting for us: send one more byte.
+            except ConnectionError:
+                disconnected = True  # Some systems report the cut as a reset.
+
+    assert disconnected
+
+
+def test_finished_request_leaves_no_deadline_timer_running(port: int) -> None:
+    status, _, _ = request(port, "GET", "/")
+
+    # The client gets its answer just before the server thread finishes, so allow it a moment.
+    give_up_at = time.monotonic() + 5
+    while any(isinstance(thread, Timer) for thread in running_threads()):
+        assert time.monotonic() < give_up_at, "the deadline timer was not cancelled"
+        time.sleep(0.01)
+    assert status == 200
 
 
 def ambiguous_line(**extra: str) -> dict[str, Any]:

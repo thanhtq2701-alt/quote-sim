@@ -5,6 +5,13 @@ the day they reached `main`, under the usual
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. New pull requests add their own
 entry.
 
+## 2026-12-14
+
+### Security
+
+- A connection can last at most 30 seconds in total. Before, a client that kept sending one byte at
+  a time could stay connected far longer than the 10-second idle limit suggests. ([#10])
+
 ## 2026-12-12
 
 ### Changed
@@ -79,3 +86,4 @@ entry.
 [#6]: https://github.com/thanhtq2701-alt/quote-sim/pull/6
 [#7]: https://github.com/thanhtq2701-alt/quote-sim/pull/7
 [#8]: https://github.com/thanhtq2701-alt/quote-sim/pull/8
+[#10]: https://github.com/thanhtq2701-alt/quote-sim/pull/10

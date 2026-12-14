@@ -11,9 +11,12 @@ Routes
 
 import json
 import os
+import socket
+from contextlib import suppress
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Timer
 from types import MappingProxyType
 from typing import Any
 from urllib.parse import urlsplit
@@ -30,6 +33,9 @@ MAX_REQUEST_BYTES = 64 * 1024
 # connection reset (see _read_json_body); the cap stops a client from making us read forever.
 MAX_DISCARD_BYTES = 2 * MAX_REQUEST_BYTES
 REQUEST_TIMEOUT_SECONDS = 10
+# The longest one connection may last in total. The largest request is 64 KiB, so this only cuts
+# clients slower than about 2 KB per second.
+CONNECTION_DEADLINE_SECONDS = 30
 DEFAULT_PORT = 8000
 
 # A fixed whitelist instead of mapping URL paths onto the disk, so "/../secret" cannot escape.
@@ -58,9 +64,26 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
 
     server_version = "quote-sim"
     # The standard library applies this to the socket as soon as a connection opens, so it limits
-    # reading the headers as well as the body. Without it, a client sending headers very slowly
-    # could hold a server thread forever.
+    # reading the headers as well as the body. It restarts whenever data arrives, so it only stops
+    # silent clients; connection_deadline stops clients that keep sending one byte at a time.
     timeout = REQUEST_TIMEOUT_SECONDS
+    connection_deadline = CONNECTION_DEADLINE_SECONDS
+
+    def setup(self) -> None:
+        super().setup()
+        self._deadline_timer = Timer(self.connection_deadline, self._cut_connection)
+        self._deadline_timer.daemon = True  # A waiting timer must not delay stopping the server.
+        self._deadline_timer.start()
+
+    def finish(self) -> None:
+        # Without this, every finished request would leave a thread waiting for the deadline.
+        self._deadline_timer.cancel()
+        super().finish()
+
+    def _cut_connection(self) -> None:
+        # Shutting the socket down wakes the thread blocked on reading it, so that thread can end.
+        with suppress(OSError):  # The client may have disconnected at the same moment.
+            self.connection.shutdown(socket.SHUT_RDWR)
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
