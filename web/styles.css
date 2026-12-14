@@ -227,9 +227,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .button:focus
 .scenario strong { font-size: 0.9rem; }
 .scenario span { font-size: 0.8rem; color: var(--muted); }
 
-.policy { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1rem; margin: 0; font-size: 0.88rem; }
-.policy dt { color: var(--muted); }
-.policy dd { margin: 0; font-weight: 600; text-align: right; }
+/* Only the Policy panel: audit rows written by the policy also have the class "policy". */
+dl.policy { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1rem; margin: 0; font-size: 0.88rem; }
+dl.policy dt { color: var(--muted); }
+dl.policy dd { margin: 0; font-weight: 600; text-align: right; }
 
 table { border-collapse: collapse; width: 100%; }
 .mini { margin-top: 0.5rem; font-size: 0.82rem; }
