@@ -76,7 +76,8 @@ review; until then, open points use interim decisions listed at the end of that 
   and its build runs the fake-data check instead of installing anything.
 - The web server serves only a fixed list of files, limits requests to 64 KiB and 200 steps,
   answers malformed JSON (including deeply nested JSON) with HTTP 400, closes connections that stay
-  idle for 10 seconds, and sends a strict Content-Security-Policy and an HSTS header.
+  idle for 10 seconds or last longer than 30 seconds in total, and sends a strict
+  Content-Security-Policy and an HSTS header.
 
 ## How to run
 
@@ -123,7 +124,7 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 159 tests passed.
+Verified with `python -m pytest -q`: 161 tests passed.
 
 - `tests/test_access.py` — 20 tests.
 - `tests/test_agent.py` — 23 tests.
@@ -133,7 +134,7 @@ Verified with `python -m pytest -q`: 159 tests passed.
 - `tests/test_evidence.py` — 16 tests.
 - `tests/test_interpret.py` — 9 tests.
 - `tests/test_pricing.py` — 14 tests.
-- `tests/test_server.py` — 19 tests.
+- `tests/test_server.py` — 21 tests.
 - `tests/test_service.py` — 17 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.
