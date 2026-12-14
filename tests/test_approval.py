@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Callable
@@ -42,10 +43,11 @@ def make_line_item(discount: str) -> LineItem:
 
 def make_workflow(
     clock: Callable[[], datetime] | None = None,
+    newer_price_lists: Sequence[PriceList] = (),
 ) -> tuple[ApprovalWorkflow, AuditLog]:
     audit_log = AuditLog(clock=clock)
     price_lists = PriceListCatalog(
-        [PriceList("test-v1", {"widget": Decimal("10.00")})]
+        [PriceList("test-v1", {"widget": Decimal("10.00")}), *newer_price_lists]
     )
     return (
         ApprovalWorkflow(
@@ -153,6 +155,30 @@ def test_discount_just_above_threshold_remains_pending() -> None:
     submitted = workflow.submit(quote, "sales-2", Role.SALES)
 
     assert submitted.state is QuoteState.PENDING_APPROVAL
+
+
+@pytest.mark.parametrize(
+    ("discount", "newer_list_exists", "expected_reason"),
+    [
+        ("0.11", False, "discount_above_threshold"),
+        ("0", True, "old_price_list"),
+        ("0.11", True, "discount_above_threshold + old_price_list"),
+    ],
+)
+def test_submission_audit_says_why_a_manager_is_needed(
+    discount: str, newer_list_exists: bool, expected_reason: str
+) -> None:
+    newer = [PriceList("test-v2", {"widget": Decimal("12.00")})] if newer_list_exists else []
+    workflow, audit_log = make_workflow(newer_price_lists=newer)
+    quote = Quote(
+        quote_id="quote-1",
+        creator_id="sales-1",
+        line_items=(make_line_item(discount),),
+    )
+
+    workflow.submit(quote, "sales-2", Role.SALES)
+
+    assert audit_log.entries[0].details["needs_manager"] == expected_reason
 
 
 def test_eligible_manager_can_approve_pending_quote() -> None:

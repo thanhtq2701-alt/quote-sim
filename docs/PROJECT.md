@@ -145,6 +145,15 @@ behaviour later makes that test fail on purpose.
 9. **Which roles may read the audit log?** The library exposes read-only copies to its caller; in
    the browser demo every role sees the whole log, including the reasons for denials.
 
+**Added later by the project owner**
+
+10. **May a quote use an older price list without a manager?** No. *Owner decision (2026-12-14), not
+    an engineer answer:* an older list can be cheaper, which hid a discount of about 17% from the
+    10% threshold. Older lists stay usable, but any such line sends the quote to a MANAGER, also
+    when a newer list is published before submission. Pinned by
+    `test_old_price_list_needs_manager_even_without_discount` and
+    `test_price_list_published_before_submission_makes_draft_need_manager`.
+
 ## Limitations
 
 - In-memory only; no accounts; no real quote delivery. The web server is a learning demo, not a
@@ -155,7 +164,8 @@ behaviour later makes that test fail on purpose.
   published version never changes" is enforced in memory and by review, not by the file system.
 - A rejected quote cannot be reworked and an approved quote cannot be edited: both paths exist in
   the transition table but no role may use them until questions 1 and 2 are answered.
-- When every discount is within the auto-approval threshold, one SALES user can submit and send a
+- When every discount is within the auto-approval threshold and every price is from the newest price
+  list, one SALES user can submit and send a
   quote with no second person involved (question 4).
 
 ## Workflow and deployment

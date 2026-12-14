@@ -19,8 +19,8 @@ the first visit can take about a minute).
   and sends; a manager approves, but never a quote they created or submitted.
 - **Every number has evidence:** each line keeps its price-list version, unit-price snapshot, and
   discount rule, and a quote without valid evidence cannot be submitted.
-- **Policy, not guesswork:** low discounts are approved by a named policy rule; anything above the
-  threshold waits for a manager.
+- **Policy, not guesswork:** low discounts on current prices are approved by a named policy rule;
+  anything above the threshold, or priced from an older price list, waits for a manager.
 - **Everything is audited:** an append-only log records every action, including denied attempts.
 - **Cost is need-to-know:** only managers see cost and margin.
 
@@ -124,18 +124,18 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 161 tests passed.
+Verified with `python -m pytest -q`: 167 tests passed.
 
 - `tests/test_access.py` — 20 tests.
 - `tests/test_agent.py` — 23 tests.
-- `tests/test_approval.py` — 17 tests.
+- `tests/test_approval.py` — 20 tests.
 - `tests/test_check_data.py` — 7 tests.
 - `tests/test_demo.py` — 4 tests.
 - `tests/test_evidence.py` — 16 tests.
 - `tests/test_interpret.py` — 9 tests.
 - `tests/test_pricing.py` — 14 tests.
 - `tests/test_server.py` — 21 tests.
-- `tests/test_service.py` — 17 tests.
+- `tests/test_service.py` — 20 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.
 
@@ -150,9 +150,9 @@ it has no accounts and must not receive real customer or pricing data. The publi
 Render's free plan, so it sleeps after 15 idle minutes and may be restarted at any time. The workflow is a draft and
 is subject to engineer review. Authorization for revising a rejected quote and editing an approved
 quote remains deliberately unresolved and denied; the demo does not exercise those paths. When
-every discount is within the auto-approval threshold, one SALES user can submit and send a quote
-with no second person involved. These are interim decisions by the project owner while the
-engineer review is pending; see the open questions in [docs/PROJECT.md](docs/PROJECT.md).
+every discount is within the auto-approval threshold and every price is current, one SALES user can
+submit and send a quote with no second person involved. These are interim decisions by the project
+owner while the engineer review is pending; see the open questions in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## AI assistance
 

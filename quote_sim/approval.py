@@ -15,6 +15,11 @@ from quote_sim.models import LineItem, PricingPolicy, Quote, QuoteState
 from quote_sim.pricing import ValidationError, validate_line_item
 
 
+# Written to the audit log on submission, so the manager can see why a quote needs a decision.
+REASON_DISCOUNT = "discount_above_threshold"
+REASON_OLD_PRICE_LIST = "old_price_list"
+
+
 class InvalidTransition(ValueError):
     """Identify a state change that is not part of the quote workflow."""
 
@@ -81,19 +86,20 @@ class ApprovalWorkflow:
                 submitted_by=actor_id,
                 approved_by=None,
             )
+            review_reasons = self._manager_review_reasons(quote)
+            details: dict[str, object] = {"line_count": len(quote.line_items)}
+            if review_reasons:
+                details["needs_manager"] = " + ".join(review_reasons)
             self._record(
                 quote,
                 actor_id,
                 role.value,
                 Action.SUBMIT_QUOTE.value,
                 pending_quote.state,
-                {"line_count": len(quote.line_items)},
+                details,
             )
 
-            if all(
-                item.discount <= self._policy.auto_approve_threshold
-                for item in quote.line_items
-            ):
+            if not review_reasons:
                 approved_quote = replace(
                     pending_quote,
                     state=QuoteState.APPROVED,
@@ -164,6 +170,25 @@ class ApprovalWorkflow:
 
     def send(self, quote: Quote, actor_id: str, role: Role) -> Quote:
         return self._apply_transition(quote, actor_id, role, Action.SEND_QUOTE)
+
+    def _manager_review_reasons(self, quote: Quote) -> tuple[str, ...]:
+        """Say why the policy may not approve this quote alone; empty means it may.
+
+        An old price list can be cheaper than the newest one, which works like a discount the
+        threshold cannot see. "Newest" is judged at submission, not when the line was added.
+        """
+        reasons: list[str] = []
+        if any(
+            item.discount > self._policy.auto_approve_threshold for item in quote.line_items
+        ):
+            reasons.append(REASON_DISCOUNT)
+        newest = self._price_lists.latest_version
+        if any(
+            item.evidence is None or item.evidence.price_list_version != newest
+            for item in quote.line_items
+        ):
+            reasons.append(REASON_OLD_PRICE_LIST)
+        return tuple(reasons)
 
     def _manager_decision(
         self,
