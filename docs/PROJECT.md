@@ -102,7 +102,8 @@ These are deliberately undecided. The code denies or flags them rather than gues
 current behaviour described after each question. These are interim decisions, not engineer
 answers: the questions stay open, and an answer will be recorded in CLAUDE.md under "Changes
 after engineer review". Where a test pins the current behaviour, it is named, so changing the
-behaviour later makes that test fail on purpose.
+behaviour later makes that test fail on purpose. Questions the owner has decided since then are
+marked *Owner decision*; they are still waiting for the engineer review too.
 
 **Authority and workflow**
 
@@ -116,14 +117,11 @@ behaviour later makes that test fail on purpose.
 3. **Who may publish a new price-list version?** Today it is a file added to `data/` and listed in
    `config.py`; there is no publishing role.
 4. **May the person who submitted a quote also send it, or should sending be separated like
-   approval?** Currently any SALES user may send an approved quote, including its submitter. With
-   auto-approval this means one person can submit and send with no second person involved. Pinned
-   by `test_submitter_may_send_auto_approved_quote_while_separation_is_undecided`.
-   *If sending is separated later:* a trial change (2026-11-15) made 7 tests fail — the pinning
-   test, `test_agent_draft_to_sent_flow_records_every_step`, `test_editing_sent_quote_is_rejected`,
-   and the 4 tests in `test_demo.py`, because the demo's SALES user submits and sends. The rule
-   belongs in `approval.py` `send` and needs its own error message; the existing
-   creator/submitter check says "cannot approve or reject" and should not be reused as is.
+   approval?** *Owner decision (2026-12-14), not an engineer answer:* when the policy approved the
+   quote, someone other than the submitter must send it, so every sent quote involves at least two
+   people. After a manager's approval the submitter may still send. Pinned by
+   `test_submitter_cannot_send_policy_approved_quote_and_attempt_is_logged` and
+   `test_another_sales_user_can_send_policy_approved_quote`.
 
 **Policy**
 
@@ -164,9 +162,8 @@ behaviour later makes that test fail on purpose.
   published version never changes" is enforced in memory and by review, not by the file system.
 - A rejected quote cannot be reworked and an approved quote cannot be edited: both paths exist in
   the transition table but no role may use them until questions 1 and 2 are answered.
-- When every discount is within the auto-approval threshold and every price is from the newest price
-  list, one SALES user can submit and send a
-  quote with no second person involved (question 4).
+- A quote the policy approved needs a second SALES user to send it (question 4), so a team with
+  only one could not send small orders.
 
 ## Workflow and deployment
 

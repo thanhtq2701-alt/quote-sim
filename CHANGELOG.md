@@ -9,6 +9,8 @@ entry.
 
 ### Changed
 
+- No quote reaches a customer through one person alone. When the policy approves a quote instead of
+  a manager, someone other than the submitter must send it. ([#12])
 - A quote with any price from an older price list now waits for a manager, even with no discount.
   Older prices can be lower, so they worked like a hidden discount that nobody reviewed. The audit
   log says why a quote needs a manager. ([#11])
@@ -94,3 +96,4 @@ entry.
 [#8]: https://github.com/thanhtq2701-alt/quote-sim/pull/8
 [#10]: https://github.com/thanhtq2701-alt/quote-sim/pull/10
 [#11]: https://github.com/thanhtq2701-alt/quote-sim/pull/11
+[#12]: https://github.com/thanhtq2701-alt/quote-sim/pull/12

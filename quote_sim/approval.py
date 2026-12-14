@@ -15,6 +15,9 @@ from quote_sim.models import LineItem, PricingPolicy, Quote, QuoteState
 from quote_sim.pricing import ValidationError, validate_line_item
 
 
+# Stands in for a person when the policy approves, both on the quote and in the audit log.
+POLICY_ACTOR = "policy"
+
 # Written to the audit log on submission, so the manager can see why a quote needs a decision.
 REASON_DISCOUNT = "discount_above_threshold"
 REASON_OLD_PRICE_LIST = "old_price_list"
@@ -103,12 +106,12 @@ class ApprovalWorkflow:
                 approved_quote = replace(
                     pending_quote,
                     state=QuoteState.APPROVED,
-                    approved_by="policy",
+                    approved_by=POLICY_ACTOR,
                 )
                 self._record(
                     pending_quote,
-                    "policy",
-                    "policy",
+                    POLICY_ACTOR,
+                    POLICY_ACTOR,
                     "auto_approve",
                     approved_quote.state,
                     {"rule_id": self._policy.rule_id},
@@ -169,7 +172,20 @@ class ApprovalWorkflow:
             raise
 
     def send(self, quote: Quote, actor_id: str, role: Role) -> Quote:
-        return self._apply_transition(quote, actor_id, role, Action.SEND_QUOTE)
+        try:
+            self._check_permission(role, Action.SEND_QUOTE)
+            self._require_transition(quote, Action.SEND_QUOTE)
+            # After a manager's approval two people have already seen the quote. After the
+            # policy's approval only the submitter has, so someone else must send it.
+            if quote.approved_by == POLICY_ACTOR and actor_id == quote.submitted_by:
+                raise PermissionDenied(
+                    "the submitter cannot send a quote the policy approved; "
+                    "another sales user must send it"
+                )
+            return self._make_transition(quote, actor_id, role, Action.SEND_QUOTE)
+        except (InvalidTransition, PermissionDenied) as error:
+            self._record_failure(quote, actor_id, role, Action.SEND_QUOTE, error)
+            raise
 
     def _manager_review_reasons(self, quote: Quote) -> tuple[str, ...]:
         """Say why the policy may not approve this quote alone; empty means it may.

@@ -26,6 +26,7 @@ TEST_USERS = UserDirectory(
     [
         User("agent-1", "Test Agent", Role.AGENT),
         User("sales-1", "Test Sales", Role.SALES),
+        User("sales-2", "Second Test Sales", Role.SALES),
         User("manager-1", "Test Manager", Role.MANAGER),
         User("viewer-1", "Test Viewer", Role.VIEWER),
     ]
