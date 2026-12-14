@@ -34,6 +34,8 @@ SALES_ACTIONS = AGENT_ACTIONS | frozenset(
     {
         Action.SUBMIT_QUOTE,
         Action.SEND_QUOTE,
+        Action.REVISE_QUOTE,
+        Action.EDIT_APPROVED,
     }
 )
 MANAGER_ACTIONS = frozenset(

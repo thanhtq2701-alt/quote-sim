@@ -229,9 +229,11 @@ class QuoteDesk:
             raise
 
         if quote.state is QuoteState.APPROVED:
-            # The spec says an approved quote returns to DRAFT when edited. Who may do that is
-            # still undecided, so the workflow owns (and currently denies and audits) this path.
-            updated = self._workflow.edit_approved(quote, user.user_id, user.role, new_lines)
+            # Editing an approved quote returns it to DRAFT, which is a state change, so the
+            # workflow owns this path: it checks the stricter permission and writes the entry.
+            updated = self._workflow.edit_approved(
+                quote, user.user_id, user.role, new_lines, details
+            )
         else:
             updated = replace(quote, line_items=new_lines)
             self._record(

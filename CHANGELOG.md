@@ -7,6 +7,12 @@ entry.
 
 ## 2026-12-14
 
+### Added
+
+- Sales can rework quotes instead of starting over. A rejected quote can be revised, and an approved
+  one can be edited; both return to draft and must be submitted and approved again. Prices already
+  on the quote stay the same. ([#14])
+
 ### Changed
 
 - No quote reaches a customer through one person alone. When the policy approves a quote instead of
@@ -14,6 +20,11 @@ entry.
 - A quote with any price from an older price list now waits for a manager, even with no discount.
   Older prices can be lower, so they worked like a hidden discount that nobody reviewed. The audit
   log says why a quote needs a manager. ([#11])
+
+### Fixed
+
+- The browser page no longer shows the word "null" in messages, and the audit log no longer breaks
+  apart when the policy approves a quote. ([#13])
 
 ### Security
 
@@ -97,3 +108,5 @@ entry.
 [#10]: https://github.com/thanhtq2701-alt/quote-sim/pull/10
 [#11]: https://github.com/thanhtq2701-alt/quote-sim/pull/11
 [#12]: https://github.com/thanhtq2701-alt/quote-sim/pull/12
+[#13]: https://github.com/thanhtq2701-alt/quote-sim/pull/13
+[#14]: https://github.com/thanhtq2701-alt/quote-sim/pull/14

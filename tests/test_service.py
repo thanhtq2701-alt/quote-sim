@@ -174,19 +174,84 @@ def test_editing_sent_quote_is_rejected(desk: QuoteDesk) -> None:
         desk.remove_line("sales-1", quote_id, 0)
 
 
-def test_editing_approved_quote_is_denied_until_authority_is_decided(
-    desk: QuoteDesk, audit_log: AuditLog
-) -> None:
-    quote_id = draft_with_widget(desk)
+def manager_approved_quote(desk: QuoteDesk) -> str:
+    """One line of 2 widgets from test-v1, submitted by sales-1 and approved by manager-1."""
+    quote_id = draft_with_widget(desk, price_list_version="test-v1")
     desk.submit("sales-1", quote_id)
     desk.approve("manager-1", quote_id)
+    return quote_id
 
-    with pytest.raises(PermissionDenied, match="no role is authorized"):
-        desk.remove_line("sales-1", quote_id, 0)
 
-    assert desk.view("sales-1", quote_id).state is QuoteState.APPROVED
-    assert audit_log.entries[-2].action == "edit_approved"
-    assert audit_log.entries[-2].details["result"] == "denied"
+def test_editing_approved_quote_returns_it_to_draft_and_clears_approval(desk: QuoteDesk) -> None:
+    # Question 2 (docs/PROJECT.md), owner decision. The approval covered the old lines only.
+    quote_id = manager_approved_quote(desk)
+
+    edited = desk.remove_line("sales-2", quote_id, 0)
+
+    assert edited.state is QuoteState.DRAFT
+    assert (edited.submitted_by, edited.approved_by) == (None, None)
+
+
+def test_agent_cannot_edit_approved_quote_and_approval_stays(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    quote_id = manager_approved_quote(desk)
+
+    with pytest.raises(PermissionDenied, match="agent cannot perform edit_approved"):
+        desk.remove_line("agent-1", quote_id, 0)
+
+    assert audit_log.entries[-1].details["result"] == "denied"
+    view = desk.view("sales-1", quote_id)
+    assert (view.state, view.approved_by) == (QuoteState.APPROVED, "manager-1")
+
+
+def test_editing_approved_line_keeps_its_original_price_list(desk: QuoteDesk) -> None:
+    quote_id = manager_approved_quote(desk)
+
+    edited = desk.update_line(
+        "sales-1", quote_id, 0, quantity=5, discount=NO_DISCOUNT, discount_rule_id=TEST_RULE_ID
+    )
+
+    line = edited.line_items[0]
+    assert (line.quantity, line.unit_price) == (5, Decimal("10.00"))
+    assert line.evidence is not None
+    assert line.evidence.price_list_version == "test-v1"
+
+
+def test_audit_says_what_was_changed_on_approved_quote(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    quote_id = manager_approved_quote(desk)
+
+    desk.update_line(
+        "sales-1", quote_id, 0, quantity=5, discount=NO_DISCOUNT, discount_rule_id=TEST_RULE_ID
+    )
+
+    entry = audit_log.entries[-1]
+    assert (entry.action, entry.to_state) == ("edit_approved", QuoteState.DRAFT)
+    assert entry.details["change"] == "update_line"
+    assert (entry.details["line_index"], entry.details["quantity"]) == (0, 5)
+
+
+def test_rejected_quote_can_be_reworked_and_approved(desk: QuoteDesk) -> None:
+    quote_id = draft_with_widget(desk)
+    desk.submit("sales-1", quote_id)
+    desk.reject("manager-1", quote_id)
+
+    desk.revise("sales-1", quote_id)
+    desk.add_line(
+        "sales-1",
+        quote_id,
+        product_id="cable",
+        quantity=1,
+        discount=NO_DISCOUNT,
+        discount_rule_id=TEST_RULE_ID,
+    )
+    desk.submit("sales-1", quote_id)
+    approved = desk.approve("manager-1", quote_id)
+
+    assert approved.state is QuoteState.APPROVED
+    assert len(approved.line_items) == 2
 
 
 def test_failed_approval_writes_exactly_one_audit_entry(

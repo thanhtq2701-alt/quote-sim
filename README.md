@@ -53,8 +53,8 @@ review; until then, open points use interim decisions listed at the end of that 
   quote context in the approval phase.
 - Auto-approval threshold and rule id are required `ApprovalPolicy` values. No application values
   have been chosen; tests use named values only to verify the boundary behavior.
-- Audit entries use an injectable timezone-aware UTC clock. Rejected-quote revision and approved-
-  quote editing remain unauthorized until the workflow authority is decided.
+- Audit entries use an injectable timezone-aware UTC clock. Sales may rework a
+  rejected or an approved quote; it returns to draft and must be submitted and approved again.
 - Price lists are versioned fake JSON files with Decimal prices; each quote line keeps its source
   version, unit-price snapshot, and explicit discount-rule id. Submission requires valid evidence.
 - The demo's named pricing and approval values are illustrative scenario inputs, not application
@@ -126,18 +126,18 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 168 tests passed.
+Verified with `python -m pytest -q`: 173 tests passed.
 
 - `tests/test_access.py` — 20 tests.
 - `tests/test_agent.py` — 23 tests.
-- `tests/test_approval.py` — 20 tests.
+- `tests/test_approval.py` — 21 tests.
 - `tests/test_check_data.py` — 7 tests.
 - `tests/test_demo.py` — 4 tests.
 - `tests/test_evidence.py` — 16 tests.
 - `tests/test_interpret.py` — 9 tests.
 - `tests/test_pricing.py` — 14 tests.
 - `tests/test_server.py` — 21 tests.
-- `tests/test_service.py` — 21 tests.
+- `tests/test_service.py` — 25 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.
 
@@ -150,10 +150,9 @@ This is a small rule-based simulator using fake data, without persistent storage
 delivery. The standard-library web server is an educational demo, not a production-hardened service;
 it has no accounts and must not receive real customer or pricing data. The public demo runs on
 Render's free plan, so it sleeps after 15 idle minutes and may be restarted at any time. The workflow is a draft and
-is subject to engineer review. Authorization for revising a rejected quote and editing an approved
-quote remains deliberately unresolved and denied; the demo does not exercise those paths. These are
-interim decisions by the project owner while the engineer review is pending; see the open questions
-in [docs/PROJECT.md](docs/PROJECT.md).
+is subject to engineer review. A rejection does not record a reason yet. Who may revise, edit, and
+send a quote are decisions by the project owner while the engineer review is pending; see the open
+questions in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## AI assistance
 

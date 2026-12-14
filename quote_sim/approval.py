@@ -67,7 +67,7 @@ class ApprovalWorkflow:
 
     def submit(self, quote: Quote, actor_id: str, role: Role) -> Quote:
         try:
-            self._check_permission(role, Action.SUBMIT_QUOTE)
+            check_permission(role, Action.SUBMIT_QUOTE)
             self._require_transition(quote, Action.SUBMIT_QUOTE)
             validate_quote_evidence(quote, self._price_lists)
             for line_item in quote.line_items:
@@ -147,9 +147,15 @@ class ApprovalWorkflow:
         actor_id: str,
         role: Role,
         line_items: Sequence[LineItem],
+        change: Mapping[str, object],
     ) -> Quote:
+        """Replace the lines and drop the approval, which covered the old lines only.
+
+        `change` describes the edit for the audit log: this edit undoes an approval, so a reader
+        must be able to see what was changed.
+        """
         try:
-            self._check_permission(role, Action.EDIT_APPROVED)
+            check_permission(role, Action.EDIT_APPROVED)
             self._require_transition(quote, Action.EDIT_APPROVED)
             edited_quote = replace(
                 quote,
@@ -164,7 +170,7 @@ class ApprovalWorkflow:
                 role.value,
                 Action.EDIT_APPROVED.value,
                 edited_quote.state,
-                {"line_count": len(edited_quote.line_items)},
+                {"line_count": len(edited_quote.line_items), **change},
             )
             return edited_quote
         except (InvalidTransition, PermissionDenied) as error:
@@ -173,7 +179,7 @@ class ApprovalWorkflow:
 
     def send(self, quote: Quote, actor_id: str, role: Role) -> Quote:
         try:
-            self._check_permission(role, Action.SEND_QUOTE)
+            check_permission(role, Action.SEND_QUOTE)
             self._require_transition(quote, Action.SEND_QUOTE)
             # After a manager's approval two people have already seen the quote. After the
             # policy's approval only the submitter has, so someone else must send it.
@@ -214,7 +220,7 @@ class ApprovalWorkflow:
         action: Action,
     ) -> Quote:
         try:
-            self._check_permission(role, action)
+            check_permission(role, action)
             self._require_transition(quote, action)
             if actor_id in {quote.creator_id, quote.submitted_by}:
                 raise PermissionDenied(
@@ -233,7 +239,7 @@ class ApprovalWorkflow:
         action: Action,
     ) -> Quote:
         try:
-            self._check_permission(role, action)
+            check_permission(role, action)
             self._require_transition(quote, action)
             return self._make_transition(quote, actor_id, role, action)
         except (InvalidTransition, PermissionDenied) as error:
@@ -257,6 +263,8 @@ class ApprovalWorkflow:
         updated_quote = replace(
             quote,
             state=target_state,
+            # A draft has not been submitted by anyone yet, also when it comes from a rejection.
+            submitted_by=None if target_state is QuoteState.DRAFT else quote.submitted_by,
             approved_by=approver,
         )
         self._record(
@@ -274,12 +282,6 @@ class ApprovalWorkflow:
             raise InvalidTransition(
                 f"cannot {action.value} a quote in {quote.state.value}"
             )
-
-    @staticmethod
-    def _check_permission(role: Role, action: Action) -> None:
-        if action in {Action.REVISE_QUOTE, Action.EDIT_APPROVED}:
-            raise PermissionDenied(f"no role is authorized to {action.value} yet")
-        check_permission(role, action)
 
     def _record(
         self,
