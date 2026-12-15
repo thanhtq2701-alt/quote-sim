@@ -13,6 +13,8 @@ LLM or external API calls.
 **Live demo:** https://quote-sim.onrender.com (fake data only; the free server sleeps when idle, so
 the first visit can take about a minute).
 
+Part of Thanh's City: [Khu làm việc](https://thanhcity.onrender.com/#khu-lam-viec).
+
 **At a glance**
 
 - **Humans stay in control:** the simulated agent can only create and edit drafts; sales submits
@@ -127,7 +129,7 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 179 tests passed.
+Verified with `python -m pytest -q`: 181 tests passed.
 
 - `tests/test_access.py` — 20 tests.
 - `tests/test_agent.py` — 23 tests.
@@ -137,7 +139,7 @@ Verified with `python -m pytest -q`: 179 tests passed.
 - `tests/test_evidence.py` — 16 tests.
 - `tests/test_interpret.py` — 9 tests.
 - `tests/test_pricing.py` — 14 tests.
-- `tests/test_server.py` — 22 tests.
+- `tests/test_server.py` — 24 tests.
 - `tests/test_service.py` — 27 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.

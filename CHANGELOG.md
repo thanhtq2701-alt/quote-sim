@@ -5,6 +5,14 @@ the day they reached `main`, under the usual
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. New pull requests add their own
 entry.
 
+## 2026-12-15
+
+### Added
+
+- The page footer links to Thanh's City, a 3D city that leads to this simulator and four other
+  sites, and to those four sites directly. The links open in a new tab; nothing is tracked or
+  saved. ([#16])
+
 ## 2026-12-14
 
 ### Added
@@ -113,3 +121,4 @@ entry.
 [#13]: https://github.com/thanhtq2701-alt/quote-sim/pull/13
 [#14]: https://github.com/thanhtq2701-alt/quote-sim/pull/14
 [#15]: https://github.com/thanhtq2701-alt/quote-sim/pull/15
+[#16]: https://github.com/thanhtq2701-alt/quote-sim/pull/16

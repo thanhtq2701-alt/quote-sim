@@ -325,3 +325,10 @@ table { border-collapse: collapse; width: 100%; }
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+/* Signpost to Thanh's City: as quiet as the rest of the footer, so it never competes with the
+   simulator. Links keep the muted colour but stay underlined, so they still read as links. */
+.city-sign { margin-top: 0.6rem; }
+.city-sign p { margin: 0.2rem 0; }
+.city-sign a { color: inherit; }
+.city-sign svg { vertical-align: middle; margin-right: 0.35rem; }
