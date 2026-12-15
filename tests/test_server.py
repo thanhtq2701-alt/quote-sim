@@ -2,6 +2,7 @@ import json
 import socket
 import time
 from collections.abc import Iterator
+from html.parser import HTMLParser
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from threading import Thread, Timer, enumerate as running_threads
@@ -152,6 +153,43 @@ def test_path_outside_whitelist_returns_404(port: int) -> None:
 
     assert status == 404
     assert b"7.00" not in body
+
+
+class LinkCollector(HTMLParser):
+    """Collects the attributes of every <a> tag, so tests check links the way a browser reads them,
+    not by searching the raw text."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.links: list[dict[str, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "a":
+            self.links.append({name: value or "" for name, value in attrs})
+
+
+def page_links(port: int) -> list[dict[str, str]]:
+    _, _, body = request(port, "GET", "/")
+    collector = LinkCollector()
+    collector.feed(body.decode("utf-8"))
+    return collector.links
+
+
+def test_page_links_to_its_thanhs_city_building(port: int) -> None:
+    hrefs = [link.get("href") for link in page_links(port)]
+
+    assert "https://thanhcity.onrender.com/#khu-lam-viec" in hrefs
+
+
+def test_links_to_other_sites_open_in_new_tab_without_opener(port: int) -> None:
+    external = [
+        link for link in page_links(port) if link.get("href", "").startswith(("http://", "https://"))
+    ]
+
+    assert external
+    for link in external:
+        assert link.get("target") == "_blank", link["href"]
+        assert "noopener" in link.get("rel", "").split(), link["href"]
 
 
 def test_catalog_lists_users_and_price_lists_but_no_costs(port: int) -> None:
