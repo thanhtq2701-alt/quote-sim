@@ -158,6 +158,39 @@ marked *Owner decision*; they are still waiting for the engineer review too.
     `test_old_price_list_needs_manager_even_without_discount` and
     `test_price_list_published_before_submission_makes_draft_need_manager`.
 
+## Thanh's City
+
+quote-sim is the building **Khu làm việc** (code `khu-lam-viec`) in
+[Thanh's City](https://thanhcity.onrender.com/#khu-lam-viec), a 3D city that links to separate
+sites. The city only points the way: there is no shared login, database or tracking.
+
+- **Signpost:** a `<nav class="city-sign">` in the footer of `web/index.html` links to the
+  building and to the four other products. It holds the only copy of the product list; replace it
+  with the city's shared list once one exists (there is none yet). Two tests in
+  `tests/test_server.py` pin the building link and the rule that links to other sites open in a
+  new tab with `rel="noopener"`.
+- **Names and addresses are agreed with the city.** The city shows this project as "Quote Sim"
+  with the line "Mô phỏng báo giá". Renaming it, moving it to another address, changing its scope
+  or that line, or changing the other products' names or addresses is agreed with the city owner
+  first; neither side changes alone.
+- **CHANGELOG for the city bulletin:** the weekly city bulletin is written from `CHANGELOG.md`.
+  Every pull request that changes something users can see adds one line: one change per line,
+  written for users and short enough to copy, dated by the day it reached `main`. Only what was
+  merged; no user counts or effects that were not measured. A pull request that changes nothing
+  users can see needs no line. This repository does not write the bulletin and does not edit the
+  city's repository.
+
+### Direction of quote-sim
+
+- Running, but low priority: only bug fixes and tasks the owner asks for. Larger changes are
+  proposed first and wait for approval.
+- The open questions above wait for a real engineer review; answers are recorded as `CLAUDE.md`
+  describes, never replaced by owner decisions.
+- Running cost stays $0 (Render free plan, no payment card). Fake data only.
+- No code is split out of quote-sim for reuse elsewhere until a second product really needs the
+  same mechanism.
+- Work pauses according to Thanh's schedule; during a pause only a broken site gets fixed.
+
 ## Limitations
 
 - In-memory only; no accounts; no real quote delivery. The web server is a learning demo, not a
