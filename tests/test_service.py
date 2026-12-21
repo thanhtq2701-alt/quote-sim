@@ -256,6 +256,71 @@ def test_audit_says_what_was_changed_on_approved_quote(
     assert (entry.details["line_index"], entry.details["quantity"]) == (0, 5)
 
 
+def test_audit_of_added_line_says_discount_price_list_and_rule(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    draft_with_widget(desk, discount=Decimal("0.125"), price_list_version="test-v1")
+
+    assert audit_log.entries[-1].details == {
+        "change": "add_line",
+        "product_id": "widget",
+        "quantity": 2,
+        "discount": "12.5%",
+        "price_list_version": "test-v1",
+        "discount_rule_id": TEST_RULE_ID,
+    }
+
+
+def test_audit_of_updated_line_says_old_and_new_values(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    quote_id = draft_with_widget(desk, discount=NO_DISCOUNT)
+
+    desk.update_line(
+        "sales-1", quote_id, 0, quantity=5, discount=Decimal("0.25"), discount_rule_id=TEST_RULE_ID
+    )
+
+    assert audit_log.entries[-1].details == {
+        "change": "update_line",
+        "line_index": 0,
+        "product_id": "widget",
+        "quantity": 5,
+        "previous_quantity": 2,
+        "discount": "25%",
+        "previous_discount": "0%",
+    }
+
+
+def test_audit_of_removed_line_says_what_was_removed(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    quote_id = draft_with_widget(desk, discount=Decimal("0.20"))
+
+    desk.remove_line("sales-1", quote_id, 0)
+
+    # The line is gone from the quote, so the log is the only place left that describes it.
+    assert audit_log.entries[-1].details == {
+        "change": "remove_line",
+        "line_index": 0,
+        "product_id": "widget",
+        "quantity": 2,
+        "discount": "20%",
+    }
+
+
+def test_failed_edit_of_approved_quote_is_logged_as_edit_approved(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    quote_id = manager_approved_quote(desk)
+
+    with pytest.raises(ValidationError, match="no line at index 9"):
+        desk.remove_line("sales-1", quote_id, 9)
+
+    entry = audit_log.entries[-1]
+    assert (entry.action, entry.details["result"]) == ("edit_approved", "failed")
+    assert desk.view("sales-1", quote_id).state is QuoteState.APPROVED
+
+
 def test_rejection_reason_is_audited_and_visible_to_sales(
     desk: QuoteDesk, audit_log: AuditLog
 ) -> None:

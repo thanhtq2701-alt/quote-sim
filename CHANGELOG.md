@@ -7,8 +7,14 @@ entry.
 
 ## 2026-12-21
 
+### Changed
+
+- The audit log now shows who gave which discount. Adding a line records the discount, price list
+  and discount rule, and removing one records what was removed. ([#21])
+
 ### Fixed
 
+- A failed edit of an approved quote is logged as "edit_approved" instead of "edit_draft". ([#21])
 - A line can have a quantity of at most 999,999. Before, an enormous quantity sent straight to the
   server ended in a dropped connection instead of an error message. ([#20])
 - An unusable discount such as "1e999999999" now gets a question. Before, the page said the attempt
@@ -145,3 +151,4 @@ entry.
 [#16]: https://github.com/thanhtq2701-alt/quote-sim/pull/16
 [#18]: https://github.com/thanhtq2701-alt/quote-sim/pull/18
 [#20]: https://github.com/thanhtq2701-alt/quote-sim/pull/20
+[#21]: https://github.com/thanhtq2701-alt/quote-sim/pull/21

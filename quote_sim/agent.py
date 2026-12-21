@@ -22,14 +22,13 @@ from decimal import Decimal
 
 from quote_sim.evidence import MissingEvidence
 from quote_sim.interpret import DiscountUnit, NeedsClarification, interpret_discount
-from quote_sim.pricing import MAX_QUANTITY, ValidationError
+from quote_sim.pricing import MAX_QUANTITY, ValidationError, percent_text
 from quote_sim.service import QuoteDesk
 
 MAX_REQUEST_CHARS = 1000
 MAX_REQUEST_ITEMS = 20
 MAX_QUANTITY_DIGITS = 6  # Keeps fake quantities readable and the arithmetic small.
 NO_DISCOUNT = Decimal("0")
-PERCENT = Decimal("100")
 
 NUMBER_WORDS = {
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
@@ -445,7 +444,7 @@ class QuoteAgent:
 
         understood = "; ".join(
             [", ".join(f"{quantity} x {product_id}" for product_id, quantity in quantities.items())]
-            + ([f"requested discount {_percent(requested_discount)}%"]
+            + ([f"requested discount {percent_text(requested_discount)}%"]
                if requested_discount is not None else [])
             + [f"price list {version}"]
         )
@@ -478,8 +477,8 @@ class QuoteAgent:
         maximum = self._desk.pricing_policy.max_discount
         if discount > maximum:
             raise NeedsClarification(
-                f"the requested {_percent(discount)}% discount is above the "
-                f"{_percent(maximum)}% maximum; please ask for {_percent(maximum)}% or less"
+                f"the requested {percent_text(discount)}% discount is above the "
+                f"{percent_text(maximum)}% maximum; please ask for {percent_text(maximum)}% or less"
             )
         return discount
 
@@ -492,8 +491,8 @@ class QuoteAgent:
             return (
                 self._policy.requested_discount_rule_id,
                 requested,
-                f"customer asked for {_percent(requested)}% off; the volume table alone would "
-                f"give {_percent(volume_discount)}% ({volume_rule_id})",
+                f"customer asked for {percent_text(requested)}% off; the volume table alone would "
+                f"give {percent_text(volume_discount)}% ({volume_rule_id})",
             )
         if volume_rule_id == self._policy.list_price_rule_id:
             return (
@@ -509,9 +508,5 @@ class QuoteAgent:
             volume_rule_id,
             volume_discount,
             f"quantity {quantity} reaches the {threshold}-unit threshold, so {volume_rule_id} "
-            f"gives {_percent(volume_discount)}% off the {version} price",
+            f"gives {percent_text(volume_discount)}% off the {version} price",
         )
-
-
-def _percent(fraction: Decimal) -> str:
-    return format((fraction * PERCENT).normalize(), "f")

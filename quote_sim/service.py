@@ -21,7 +21,7 @@ from quote_sim.evidence import (
     product_catalog,
 )
 from quote_sim.models import LineItem, PricingPolicy, Quote, QuoteState
-from quote_sim.pricing import ValidationError, create_line_item
+from quote_sim.pricing import ValidationError, create_line_item, percent_text
 from quote_sim.users import User, UserDirectory
 from quote_sim.views import QuoteView, build_quote_view
 
@@ -31,6 +31,10 @@ UNKNOWN_ROLE = "unknown"
 # Errors that represent a refused or invalid attempt. Anything else is a programming bug and
 # should crash loudly rather than be written to the audit log as a business failure.
 EXPECTED_ERRORS = (InvalidTransition, MissingEvidence, PermissionDenied, ValidationError)
+
+# The new lines of an edited quote, plus what the audit log should say about the edit. Both come
+# from one function because only it sees the old line, which is gone once the edit is done.
+LineEdit = tuple[tuple[LineItem, ...], dict[str, object]]
 
 
 class QuoteDesk:
@@ -106,17 +110,19 @@ class QuoteDesk:
     ) -> Quote:
         """Add a priced, evidenced line; with no version given, the newest price list is used."""
 
-        def build_lines(quote: Quote) -> tuple[LineItem, ...]:
+        def build_edit(quote: Quote) -> LineEdit:
             version = price_list_version or self._price_lists.latest_version
             line = self._priced_line(product_id, quantity, discount, version, discount_rule_id)
-            return quote.line_items + (line,)
+            return quote.line_items + (line,), {
+                "change": "add_line",
+                "product_id": product_id,
+                "quantity": quantity,
+                "discount": _shown_discount(line),
+                "price_list_version": version,
+                "discount_rule_id": discount_rule_id,
+            }
 
-        return self._edit(
-            actor_id,
-            quote_id,
-            build_lines,
-            {"change": "add_line", "product_id": product_id, "quantity": quantity},
-        )
+        return self._edit(actor_id, quote_id, build_edit)
 
     def update_line(
         self,
@@ -130,7 +136,7 @@ class QuoteDesk:
     ) -> Quote:
         """Change quantity or discount but keep the line's original price-list version."""
 
-        def build_lines(quote: Quote) -> tuple[LineItem, ...]:
+        def build_edit(quote: Quote) -> LineEdit:
             old_line = _line_at(quote, line_index)
             # Re-pricing from the line's own version keeps "new price list must not change
             # existing quotes" true even while a draft is being edited.
@@ -144,26 +150,31 @@ class QuoteDesk:
             )
             lines = list(quote.line_items)
             lines[line_index] = new_line
-            return tuple(lines)
+            return tuple(lines), {
+                "change": "update_line",
+                "line_index": line_index,
+                "product_id": old_line.product_id,
+                "quantity": quantity,
+                "previous_quantity": old_line.quantity,
+                "discount": _shown_discount(new_line),
+                "previous_discount": _shown_discount(old_line),
+            }
 
-        return self._edit(
-            actor_id,
-            quote_id,
-            build_lines,
-            {"change": "update_line", "line_index": line_index, "quantity": quantity},
-        )
+        return self._edit(actor_id, quote_id, build_edit)
 
     def remove_line(self, actor_id: str, quote_id: str, line_index: int) -> Quote:
-        def build_lines(quote: Quote) -> tuple[LineItem, ...]:
-            _line_at(quote, line_index)
-            return quote.line_items[:line_index] + quote.line_items[line_index + 1 :]
+        def build_edit(quote: Quote) -> LineEdit:
+            old_line = _line_at(quote, line_index)
+            remaining = quote.line_items[:line_index] + quote.line_items[line_index + 1 :]
+            return remaining, {
+                "change": "remove_line",
+                "line_index": line_index,
+                "product_id": old_line.product_id,
+                "quantity": old_line.quantity,
+                "discount": _shown_discount(old_line),
+            }
 
-        return self._edit(
-            actor_id,
-            quote_id,
-            build_lines,
-            {"change": "remove_line", "line_index": line_index},
-        )
+        return self._edit(actor_id, quote_id, build_edit)
 
     # ----- workflow transitions (audited by ApprovalWorkflow) -------------------------------
 
@@ -215,8 +226,7 @@ class QuoteDesk:
         self,
         actor_id: str,
         quote_id: str,
-        build_lines: Callable[[Quote], tuple[LineItem, ...]],
-        details: dict[str, object],
+        build_edit: Callable[[Quote], LineEdit],
     ) -> Quote:
         action = Action.EDIT_DRAFT
         quote: Quote | None = None
@@ -225,7 +235,9 @@ class QuoteDesk:
             quote = self._find(quote_id)
             if quote.state not in {QuoteState.DRAFT, QuoteState.APPROVED}:
                 raise InvalidTransition(f"cannot edit a quote in {quote.state.value}")
-            new_lines = build_lines(quote)
+            if quote.state is QuoteState.APPROVED:
+                action = Action.EDIT_APPROVED  # So a failed edit is logged under the right name.
+            new_lines, details = build_edit(quote)
         except EXPECTED_ERRORS as error:
             from_state = quote.state if quote is not None else None
             self._record_failure(actor_id, action, quote_id, from_state, error)
@@ -343,6 +355,10 @@ class QuoteDesk:
                 "reason": str(error),
             },
         )
+
+
+def _shown_discount(line: LineItem) -> str:
+    return f"{percent_text(line.discount)}%"
 
 
 def _line_at(quote: Quote, line_index: int) -> LineItem:
