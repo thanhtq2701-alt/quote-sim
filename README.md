@@ -71,7 +71,10 @@ review; until then, open points use interim decisions listed at the end of that 
   guessing whenever something is unclear; a misunderstood request creates nothing.
 - Discount input: `10%` or `10 percent` is a percentage; a number above 1 can only be a
   percentage; `0` is zero; a number from 0 to 1 (such as `0.3`) is ambiguous, so the person is
-  asked whether they meant 0.3% or 30%.
+  asked whether they meant 0.3% or 30%. At most 20 characters and 4 decimal places, without
+  scientific notation.
+- A line can have a quantity of at most 999,999. This is a technical limit that keeps totals exact,
+  not a business rule.
 - The `main` branch is protected by a GitHub ruleset: it cannot be deleted or force-pushed, and
   every change arrives through a pull request whose CI checks pass on Python 3.11–3.14.
 - `.gitattributes` stores and checks out every text file with LF line endings, so Windows and
@@ -129,18 +132,18 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 181 tests passed.
+Verified with `python -m pytest -q`: 187 tests passed.
 
 - `tests/test_access.py` — 20 tests.
-- `tests/test_agent.py` — 23 tests.
+- `tests/test_agent.py` — 24 tests.
 - `tests/test_approval.py` — 24 tests.
 - `tests/test_check_data.py` — 7 tests.
 - `tests/test_demo.py` — 4 tests.
 - `tests/test_evidence.py` — 16 tests.
-- `tests/test_interpret.py` — 9 tests.
+- `tests/test_interpret.py` — 11 tests.
 - `tests/test_pricing.py` — 14 tests.
-- `tests/test_server.py` — 24 tests.
-- `tests/test_service.py` — 27 tests.
+- `tests/test_server.py` — 26 tests.
+- `tests/test_service.py` — 28 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.
 

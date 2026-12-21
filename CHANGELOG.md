@@ -5,6 +5,20 @@ the day they reached `main`, under the usual
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. New pull requests add their own
 entry.
 
+## 2026-12-21
+
+### Fixed
+
+- A line can have a quantity of at most 999,999. Before, an enormous quantity sent straight to the
+  server ended in a dropped connection instead of an error message. ([#20])
+- An unusable discount such as "1e999999999" now gets a question. Before, the page said the attempt
+  was in the audit log when it was not. ([#20])
+
+### Security
+
+- A discount can have at most 20 characters and 4 decimal places. Before, a few characters could
+  make the server send back several megabytes. ([#20])
+
 ## 2026-12-20
 
 ### Added
@@ -130,3 +144,4 @@ entry.
 [#15]: https://github.com/thanhtq2701-alt/quote-sim/pull/15
 [#16]: https://github.com/thanhtq2701-alt/quote-sim/pull/16
 [#18]: https://github.com/thanhtq2701-alt/quote-sim/pull/18
+[#20]: https://github.com/thanhtq2701-alt/quote-sim/pull/20

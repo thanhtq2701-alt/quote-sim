@@ -120,6 +120,17 @@ def test_unknown_product_fails_before_any_quote_is_created(
 PRODUCT_IDS = ("sample-widget", "sample-cable", "sample-support-plan")
 
 
+def test_total_quantity_above_maximum_is_asked_before_creating_quote(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    # Each number is within the digit limit; only the multiplied total is too large.
+    with pytest.raises(NeedsClarification, match="10800000 x widget is too many"):
+        make_agent(desk).draft("900000 dozen widgets")
+
+    assert desk.quote_ids == ()
+    assert audit_log.entries == ()
+
+
 def test_parse_understands_number_words_and_dozens() -> None:
     parsed = parse_request("a dozen widgets and twenty five cables and two dozen gadgets")
 

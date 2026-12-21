@@ -7,7 +7,7 @@ from quote_sim.approval import InvalidTransition
 from quote_sim.audit import AuditLog
 from quote_sim.evidence import PriceList
 from quote_sim.models import QuoteState
-from quote_sim.pricing import ValidationError
+from quote_sim.pricing import MAX_QUANTITY, ValidationError
 from quote_sim.service import QuoteDesk
 
 from conftest import TEST_APPROVAL_POLICY, TEST_RULE_ID
@@ -114,6 +114,29 @@ def test_invalid_quantity_is_rejected_and_logged(desk: QuoteDesk, audit_log: Aud
     assert entry.action == "edit_draft"
     assert entry.details["result"] == "failed"
     assert entry.to_state is None
+
+
+def test_quantity_at_maximum_is_accepted_and_one_more_is_rejected_and_logged(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    quote_id = desk.create_quote("sales-1").quote_id
+
+    def add_widgets(quantity: int) -> None:
+        desk.add_line(
+            "sales-1",
+            quote_id,
+            product_id="widget",
+            quantity=quantity,
+            discount=NO_DISCOUNT,
+            discount_rule_id=TEST_RULE_ID,
+        )
+
+    add_widgets(MAX_QUANTITY)
+    with pytest.raises(ValidationError, match="at most 999999"):
+        add_widgets(MAX_QUANTITY + 1)
+
+    assert [line.quantity for line in desk.view("sales-1", quote_id).lines] == [MAX_QUANTITY]
+    assert audit_log.entries[-2].details["result"] == "failed"
 
 
 def test_update_line_keeps_original_price_list_version(desk: QuoteDesk) -> None:
