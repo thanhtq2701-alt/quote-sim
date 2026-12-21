@@ -149,6 +149,44 @@ def test_parse_extracts_discount_and_price_list_version() -> None:
     assert parsed.price_list_version == "v2"
 
 
+def test_discount_between_products_is_asked_about_before_creating_quote(
+    desk: QuoteDesk, audit_log: AuditLog
+) -> None:
+    with pytest.raises(NeedsClarification, match="10% discount for every product"):
+        make_agent(desk).draft("5 widgets at 10% off and 3 cables")
+
+    assert desk.quote_ids == ()
+    assert audit_log.entries == ()
+
+
+def test_discount_after_last_product_applies_to_every_product(desk: QuoteDesk) -> None:
+    # The browser page suggests this wording, so it must keep working without a question.
+    draft = make_agent(desk).draft("twenty widgets and 3 cables with a 10% discount")
+
+    assert [(note.product_id, note.discount) for note in draft.notes] == [
+        ("widget", Decimal("0.1")),
+        ("cable", Decimal("0.1")),
+    ]
+
+
+@pytest.mark.parametrize("text", ["-5 widgets", "widgets -5"])
+def test_negative_quantity_is_asked_about(text: str) -> None:
+    with pytest.raises(NeedsClarification, match="minus"):
+        parse_request(text)
+
+
+def test_dash_as_list_bullet_is_not_a_minus_sign() -> None:
+    parsed = parse_request("- 5 widgets\n- 3 cables")
+
+    assert parsed.items == (RequestedItem(5, "widgets"), RequestedItem(3, "cables"))
+
+
+@pytest.mark.parametrize("text", ["20-5 widgets", "20 5 widgets"])
+def test_two_numbers_in_digits_are_not_added_together(text: str) -> None:
+    with pytest.raises(NeedsClarification, match="which product is each quantity for"):
+        parse_request(text)
+
+
 def test_parse_ignores_polite_filler_and_punctuation() -> None:
     parsed = parse_request("Hello, can you quote 5 gadgets please?")
 

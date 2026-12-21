@@ -14,6 +14,9 @@ entry.
 
 ### Fixed
 
+- The agent asks instead of guessing in three more cases: a discount written between two products
+  ("5 widgets at 10% off and 3 cables"), a negative quantity ("-5 widgets"), and two numbers in a
+  row ("20-5 widgets", which it used to read as 25). ([#22])
 - A failed edit of an approved quote is logged as "edit_approved" instead of "edit_draft". ([#21])
 - A line can have a quantity of at most 999,999. Before, an enormous quantity sent straight to the
   server ended in a dropped connection instead of an error message. ([#20])
@@ -152,3 +155,4 @@ entry.
 [#18]: https://github.com/thanhtq2701-alt/quote-sim/pull/18
 [#20]: https://github.com/thanhtq2701-alt/quote-sim/pull/20
 [#21]: https://github.com/thanhtq2701-alt/quote-sim/pull/21
+[#22]: https://github.com/thanhtq2701-alt/quote-sim/pull/22

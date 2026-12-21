@@ -68,7 +68,8 @@ review; until then, open points use interim decisions listed at the end of that 
   money values.
 - The simulated agent is rule-based. It understands plain-English requests (quantities as digits
   or words, short product names, plurals, one discount, a price-list version) and asks instead of
-  guessing whenever something is unclear; a misunderstood request creates nothing.
+  guessing whenever something is unclear; a misunderstood request creates nothing. A discount at
+  either end of the request covers every product; between two products, the agent asks.
 - Discount input: `10%` or `10 percent` is a percentage; a number above 1 can only be a
   percentage; `0` is zero; a number from 0 to 1 (such as `0.3`) is ambiguous, so the person is
   asked whether they meant 0.3% or 30%. At most 20 characters and 4 decimal places, without
@@ -132,10 +133,10 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 191 tests passed.
+Verified with `python -m pytest -q`: 198 tests passed.
 
 - `tests/test_access.py` — 20 tests.
-- `tests/test_agent.py` — 24 tests.
+- `tests/test_agent.py` — 31 tests.
 - `tests/test_approval.py` — 24 tests.
 - `tests/test_check_data.py` — 7 tests.
 - `tests/test_demo.py` — 4 tests.
