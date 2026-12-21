@@ -95,7 +95,9 @@ code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; f
   margin: 1.25rem auto;
   padding: 0 1.25rem;
 }
-.sidebar, .content { display: grid; gap: 1.25rem; align-content: start; }
+/* minmax(0, 1fr) lets a column be narrower than its content. Without it, a wide table pushes the
+   whole page past the edge of a phone screen instead of scrolling inside its card. */
+.sidebar, .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 0 1rem; }
   .topbar { padding: 0.8rem 1rem; }
@@ -254,7 +256,7 @@ table { border-collapse: collapse; width: 100%; }
 
 /* ----- quote cards ----------------------------------------------------------------------- */
 
-.quotes { display: grid; gap: 1rem; }
+.quotes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .empty {
   padding: 2rem;
   text-align: center;

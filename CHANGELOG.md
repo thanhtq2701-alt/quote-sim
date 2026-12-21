@@ -14,6 +14,8 @@ entry.
 
 ### Fixed
 
+- On a phone, the quotes and the audit log no longer stick out past the edge of the screen. Wide
+  tables scroll sideways inside their own box. ([#23])
 - The agent asks instead of guessing in three more cases: a discount written between two products
   ("5 widgets at 10% off and 3 cables"), a negative quantity ("-5 widgets"), and two numbers in a
   row ("20-5 widgets", which it used to read as 25). ([#22])
@@ -156,3 +158,4 @@ entry.
 [#20]: https://github.com/thanhtq2701-alt/quote-sim/pull/20
 [#21]: https://github.com/thanhtq2701-alt/quote-sim/pull/21
 [#22]: https://github.com/thanhtq2701-alt/quote-sim/pull/22
+[#23]: https://github.com/thanhtq2701-alt/quote-sim/pull/23
