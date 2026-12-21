@@ -7,6 +7,9 @@ USD_CENT = Decimal("0.01")
 USD_ZERO = Decimal("0.00")
 DISCOUNT_MIN = Decimal("0")
 DISCOUNT_MAX = Decimal("1")
+# A technical limit, not a business rule: Decimal keeps 28 digits, and a total that needs more
+# cannot be rounded to cents, so an enormous quantity would break every view of the quote.
+MAX_QUANTITY = 999_999
 
 
 class ValidationError(ValueError):
@@ -131,6 +134,8 @@ def _validate_product_id(product_id: str) -> None:
 def _validate_quantity(quantity: int) -> None:
     if type(quantity) is not int or quantity <= 0:
         raise ValidationError("quantity must be a positive integer")
+    if quantity > MAX_QUANTITY:
+        raise ValidationError(f"quantity must be at most {MAX_QUANTITY}")
 
 
 def _get_catalog_product(

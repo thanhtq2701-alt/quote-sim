@@ -369,3 +369,19 @@ def test_answering_with_discount_unit_runs_the_step(port: int) -> None:
     assert status == 200
     assert result["steps"][1]["ok"] is True
     assert result["quotes"][0]["lines"][1]["discount_percent"] == "30"
+
+
+@pytest.mark.parametrize("discount", ["1e999999999", "1e-999990%"])
+def test_extreme_discount_exponent_gets_a_short_question(port: int, discount: str) -> None:
+    status, _, body = request(
+        port,
+        "POST",
+        "/api/replay",
+        json.dumps(
+            {"viewer": "sales-01", "steps": [AGENT_DRAFT, ambiguous_line(discount=discount)]}
+        ).encode(),
+    )
+
+    # Before the limit, "1e-999990%" was accepted and printed back as a million digits.
+    assert status == 422
+    assert len(body) < 1000

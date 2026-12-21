@@ -22,7 +22,7 @@ from decimal import Decimal
 
 from quote_sim.evidence import MissingEvidence
 from quote_sim.interpret import DiscountUnit, NeedsClarification, interpret_discount
-from quote_sim.pricing import ValidationError
+from quote_sim.pricing import MAX_QUANTITY, ValidationError
 from quote_sim.service import QuoteDesk
 
 MAX_REQUEST_CHARS = 1000
@@ -409,6 +409,12 @@ class QuoteAgent:
             product_id = resolve_product(item.phrase, tuple(price_list.products))
             # Merge repeats so a volume rule sees the real total ("5 widgets, 7 widgets" = 12).
             quantities[product_id] = quantities.get(product_id, 0) + item.quantity
+        for product_id, quantity in quantities.items():
+            # Checked on the totals: "900000 dozen" and repeated items only become too large here.
+            if quantity > MAX_QUANTITY:
+                raise NeedsClarification(
+                    f"{quantity} x {product_id} is too many; the most is {MAX_QUANTITY}"
+                )
 
         requested_discount = self._requested_discount(parsed, discount_unit)
 

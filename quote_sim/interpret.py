@@ -12,6 +12,10 @@ from quote_sim.pricing import ValidationError
 
 PERCENT = Decimal("100")
 PERCENT_SUFFIXES = ("%", "percent")
+# Technical limits, not business rules. A few characters such as "1e-999990%" describe a number
+# with a million digits, which would then be printed in full in every answer.
+MAX_DISCOUNT_TEXT_LENGTH = 20
+MAX_DISCOUNT_DECIMAL_PLACES = 4
 
 
 class NeedsClarification(ValidationError):
@@ -42,13 +46,18 @@ def interpret_discount(text: str, unit: DiscountUnit | None = None) -> Decimal:
 
     Rules: a "%" or "percent" suffix means percent; an explicit unit is obeyed; 0 is 0 either way;
     a number above 1 can only be a percentage, because a fraction above 1 is a >100% discount;
-    anything from 0 (exclusive) to 1 (inclusive) is ambiguous and must be clarified.
+    anything from 0 (exclusive) to 1 (inclusive) is ambiguous and must be clarified. Text that is
+    too long, too precise, or in scientific notation is asked about too.
     """
     if not isinstance(text, str):
         raise NeedsClarification("discount must be text")
     if unit is not None and not isinstance(unit, DiscountUnit):
         raise ValidationError("discount unit must be percent or fraction")
 
+    if len(text.strip()) > MAX_DISCOUNT_TEXT_LENGTH:
+        raise NeedsClarification(
+            f"a discount can have at most {MAX_DISCOUNT_TEXT_LENGTH} characters"
+        )
     raw = text.strip().lower()
     written_as_percent = raw.endswith(PERCENT_SUFFIXES)
     for suffix in PERCENT_SUFFIXES:
@@ -59,6 +68,13 @@ def interpret_discount(text: str, unit: DiscountUnit | None = None) -> Decimal:
         raise NeedsClarification(f"discount {text.strip()!r} is not a number") from error
     if not number.is_finite() or number < 0:
         raise NeedsClarification("discount must be a non-negative number")
+    # The exponent is minus the number of decimal places: "12.5" has -1. It is above 0 only in
+    # scientific notation such as "1e9", so one check covers both huge and tiny numbers.
+    if not -MAX_DISCOUNT_DECIMAL_PLACES <= number.as_tuple().exponent <= 0:
+        raise NeedsClarification(
+            "write the discount as a plain number with at most "
+            f"{MAX_DISCOUNT_DECIMAL_PLACES} decimal places, such as 12.5%"
+        )
 
     if written_as_percent:
         if unit is DiscountUnit.FRACTION:
