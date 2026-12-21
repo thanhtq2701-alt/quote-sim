@@ -5,6 +5,13 @@ the day they reached `main`, under the usual
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. New pull requests add their own
 entry.
 
+## 2026-12-20
+
+### Added
+
+- The page footer also links to Combina, a new Thanh's City site for playing with
+  combinatorics. ([#18])
+
 ## 2026-12-15
 
 ### Added
@@ -122,3 +129,4 @@ entry.
 [#14]: https://github.com/thanhtq2701-alt/quote-sim/pull/14
 [#15]: https://github.com/thanhtq2701-alt/quote-sim/pull/15
 [#16]: https://github.com/thanhtq2701-alt/quote-sim/pull/16
+[#18]: https://github.com/thanhtq2701-alt/quote-sim/pull/18

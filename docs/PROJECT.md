@@ -165,7 +165,7 @@ quote-sim is the building **Khu làm việc** (code `khu-lam-viec`) in
 sites. The city only points the way: there is no shared login, database or tracking.
 
 - **Signpost:** a `<nav class="city-sign">` in the footer of `web/index.html` links to the
-  building and to the four other products. It holds the only copy of the product list; replace it
+  building and to the other products. It holds the only copy of the product list; replace it
   with the city's shared list once one exists (there is none yet). Two tests in
   `tests/test_server.py` pin the building link and the rule that links to other sites open in a
   new tab with `rel="noopener"`.
