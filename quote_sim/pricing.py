@@ -10,6 +10,7 @@ DISCOUNT_MAX = Decimal("1")
 # A technical limit, not a business rule: Decimal keeps 28 digits, and a total that needs more
 # cannot be rounded to cents, so an enormous quantity would break every view of the quote.
 MAX_QUANTITY = 999_999
+PERCENT = Decimal("100")
 
 
 class ValidationError(ValueError):
@@ -124,6 +125,11 @@ def validate_discount(discount: Decimal, policy: PricingPolicy) -> None:
         raise ValidationError(
             f"discount must be between 0 and {policy.max_discount} (= {max_percent}%)"
         )
+
+
+def percent_text(fraction: Decimal) -> str:
+    """0.15 -> "15", 0.125 -> "12.5": readable, and exact because it stays a Decimal."""
+    return format((fraction * PERCENT).normalize(), "f")
 
 
 def _validate_product_id(product_id: str) -> None:

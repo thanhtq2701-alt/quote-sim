@@ -9,17 +9,13 @@ from typing import Any
 
 from quote_sim.access import PERMISSIONS
 from quote_sim.audit import AuditEntry
+from quote_sim.pricing import percent_text
 from quote_sim.users import User
 from quote_sim.views import LineView, QuoteView
 
 from quote_sim.demo_data import AGENT_POLICY, APPROVAL_POLICY, PRICING_POLICY, FakeData
 
-from server.scenario import PERCENT, ReplayResult
-
-
-def percent_text(fraction: Decimal) -> str:
-    """0.15 -> "15", 0.125 -> "12.5": readable, and exact because it stays a Decimal."""
-    return format((fraction * PERCENT).normalize(), "f")
+from server.scenario import ReplayResult
 
 
 def money(value: Decimal | None) -> str | None:
