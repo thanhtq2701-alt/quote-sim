@@ -64,6 +64,8 @@ VERSION_PATTERN = re.compile(
 ITEM_SEPARATORS = re.compile(r"[,;\n]+|\band\b|&|\bplus\b")
 TOKEN_PATTERN = re.compile(r"\d+(?:\.\d+)?|[a-z][a-z0-9-]*|\S")
 PUNCTUATION = set(".!?:()\"'-")
+# A dash touching a number, as in "-5". Not the bullet in "- 5 widgets", nor the dash in "20-5".
+MINUS_SIGN = re.compile(r"(?<![a-z0-9])-\d")
 
 
 # ----- policy --------------------------------------------------------------------------------
@@ -140,6 +142,7 @@ class ParsedRequest:
 @dataclass(frozen=True)
 class _Quantity:
     value: int
+    spelled: bool = False  # Written as a word ("twenty"), so "twenty five" may mean 25.
 
 
 @dataclass(frozen=True)
@@ -162,10 +165,12 @@ def parse_request(text: str) -> ParsedRequest:
     normalized = text.lower().replace("×", "x").replace("*", "x")
     normalized = re.sub(r"\bx(?=\d)", "x ", normalized)
 
-    normalized, discount_text = _extract_discount(normalized)
+    normalized, discount_text, before_discount, after_discount = _extract_discount(normalized)
     normalized, version = _extract_version(normalized)
     if re.search(r"\b(?:discount|off)\b", normalized):
         raise NeedsClarification("how much discount? write it like '10% discount'")
+    if MINUS_SIGN.search(normalized):
+        raise NeedsClarification("a quantity cannot have a minus sign; how many exactly?")
 
     items: list[RequestedItem] = []
     for chunk in ITEM_SEPARATORS.split(normalized):
@@ -176,13 +181,24 @@ def parse_request(text: str) -> ParsedRequest:
         )
     if len(items) > MAX_REQUEST_ITEMS:
         raise NeedsClarification(f"a request may list at most {MAX_REQUEST_ITEMS} items")
+    # "5 widgets at 10% off and 3 cables": only the widgets, or both? At either end of the
+    # request a discount covers everything, as in the example on the browser page.
+    if _has_quantity(before_discount) and _has_quantity(after_discount):
+        raise NeedsClarification(
+            f"is the {discount_text} discount for every product? if so, write it at the end; "
+            "if not, send one request per discount"
+        )
     return ParsedRequest(tuple(items), discount_text, version)
 
 
-def _extract_discount(text: str) -> tuple[str, str | None]:
+def _extract_discount(text: str) -> tuple[str, str | None, str, str]:
+    """Return the text without its discount, the discount, and the text on each side of it."""
     found: list[str] = []
+    before = after = ""
 
     def take(match: re.Match[str]) -> str:
+        nonlocal before, after
+        before, after = match.string[: match.start()], match.string[match.end() :]
         found.append(match.group("value") + ("%" if match.group("suffix") else ""))
         return " "
 
@@ -192,7 +208,15 @@ def _extract_discount(text: str) -> tuple[str, str | None]:
         raise NeedsClarification(
             f"I found {len(found)} discounts ({', '.join(found)}); give one for the whole request"
         )
-    return text, found[0] if found else None
+    return text, found[0] if found else None, before, after
+
+
+def _has_quantity(text: str) -> bool:
+    return any(
+        isinstance(token, _Quantity)
+        for chunk in ITEM_SEPARATORS.split(text)
+        for token in _tokens(chunk)
+    )
 
 
 def _extract_version(text: str) -> tuple[str, str | None]:
@@ -277,7 +301,7 @@ def _tokens(chunk: str) -> list[object]:
                 raise NeedsClarification("quantity must be at least 1")
             tokens.append(_Quantity(int(token)))
         elif token in NUMBER_WORDS:
-            tokens.append(_Quantity(NUMBER_WORDS[token]))
+            tokens.append(_Quantity(NUMBER_WORDS[token], spelled=True))
         elif token in MULTIPLIER_WORDS:
             tokens.append(_Multiplier(MULTIPLIER_WORDS[token]))
         elif re.fullmatch(r"[a-z][a-z0-9-]*", token):
@@ -288,23 +312,28 @@ def _tokens(chunk: str) -> list[object]:
 
 
 def _combine_numbers(tokens: list[object]) -> list[object]:
-    """Merge "twenty five" -> 25, "two dozen" -> 24, and a lone "dozen" -> 12."""
+    """Merge "twenty five" -> 25, "two dozen" -> 24, and a lone "dozen" -> 12.
+
+    Numbers in digits are never added: "20-5" and "20 5" are not 25.
+    """
     combined: list[object] = []
     for token in tokens:
         previous = combined[-1] if combined else None
         if isinstance(token, _Multiplier):
             if isinstance(previous, _Quantity):
-                combined[-1] = _Quantity(previous.value * token.value)
+                combined[-1] = _Quantity(previous.value * token.value, spelled=True)
             else:
-                combined.append(_Quantity(token.value))
+                combined.append(_Quantity(token.value, spelled=True))
         elif (
             isinstance(token, _Quantity)
             and isinstance(previous, _Quantity)
+            and token.spelled
+            and previous.spelled
             and previous.value >= 20
             and previous.value % 10 == 0
             and token.value < 10
         ):
-            combined[-1] = _Quantity(previous.value + token.value)
+            combined[-1] = _Quantity(previous.value + token.value, spelled=True)
         else:
             combined.append(token)
     return combined
