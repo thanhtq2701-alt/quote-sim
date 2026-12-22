@@ -201,8 +201,6 @@ sites. The city only points the way: there is no shared login, database or track
   published version never changes" is enforced in memory and by review, not by the file system.
 - Every role can read a rejection reason, and nothing stops a manager from typing cost or margin
   into it. The browser page only warns against it.
-- In the browser demo, removing a line from an approved quote clears its approval at once, without
-  asking for confirmation.
 - A quote the policy approved needs a second SALES user to send it (question 4), so a team with
   only one could not send small orders.
 

@@ -5,6 +5,13 @@ the day they reached `main`, under the usual
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. New pull requests add their own
 entry.
 
+## 2026-12-22
+
+### Added
+
+- The page asks for confirmation before you add or remove a line on an approved quote, because
+  that clears the approval. ([#24])
+
 ## 2026-12-21
 
 ### Changed
@@ -159,3 +166,4 @@ entry.
 [#21]: https://github.com/thanhtq2701-alt/quote-sim/pull/21
 [#22]: https://github.com/thanhtq2701-alt/quote-sim/pull/22
 [#23]: https://github.com/thanhtq2701-alt/quote-sim/pull/23
+[#24]: https://github.com/thanhtq2701-alt/quote-sim/pull/24

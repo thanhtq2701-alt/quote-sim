@@ -160,6 +160,17 @@ function askRejectionReason(quoteId) {
   );
 }
 
+/**
+ * Any change to an approved quote clears its approval, so ask before that happens by accident.
+ * Someone who may not edit it is refused by the server anyway, so they are not asked.
+ */
+function confirmLosingApproval(quote) {
+  if (quote.state !== "approved" || !allowed("edit_approved")) return true;
+  return window.confirm(
+    `${quote.quote_id} is approved. Changing it clears the approval, and it must be submitted again. Continue?`,
+  );
+}
+
 // ----- rendering -------------------------------------------------------------------------------
 
 function render() {
@@ -335,7 +346,10 @@ function renderLines(quote) {
             type: "button",
             title: `Remove this line as ${state.actor}`,
             "aria-label": `Remove ${line.product_id}`,
-            onclick: () => perform({ action: "remove_line", actor: state.actor, quote_id: quote.quote_id, line_index: index }),
+            onclick: () => {
+              if (!confirmLosingApproval(quote)) return;
+              perform({ action: "remove_line", actor: state.actor, quote_id: quote.quote_id, line_index: index });
+            },
           },
           "×",
         ),
@@ -392,6 +406,7 @@ function renderAddLine(quote) {
           renderBanner();
           return;
         }
+        if (!confirmLosingApproval(quote)) return;
         perform({
           action: "add_line",
           actor: state.actor,
