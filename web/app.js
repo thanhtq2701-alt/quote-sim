@@ -269,7 +269,12 @@ function renderQuote(quote) {
     h("p", { class: "quote-meta" }, people.join(" · ")),
     quote.rejection_reason ? h("p", { class: "quote-meta" }, `Rejection reason: ${quote.rejection_reason}`) : null,
     renderStepper(quote.state),
-    h("div", { class: "table-wrap" }, renderLines(quote)),
+    // Focusable, so the arrow keys can scroll a table that is wider than the screen.
+    h(
+      "div",
+      { class: "table-wrap", tabindex: "0", role: "region", "aria-label": `Lines of ${quote.quote_id}` },
+      renderLines(quote),
+    ),
     h(
       "div",
       { class: "quote-foot" },

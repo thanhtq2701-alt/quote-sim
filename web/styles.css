@@ -6,6 +6,7 @@
   --text: #172033;
   --muted: #5b6880;
   --accent: #2457c5;
+  --on-solid: #ffffff; /* text on a solid --accent or --bad background */
   --accent-soft: #e6eeff;
   --ok: #1d7a46;
   --ok-soft: #e4f5ea;
@@ -29,6 +30,7 @@
     --text: #e6ebf3;
     --muted: #9aa7bb;
     --accent: #7ea6ff;
+    --on-solid: #0f141c;
     --accent-soft: #1e2b47;
     --ok: #6bd49a;
     --ok-soft: #173326;
@@ -80,7 +82,7 @@ code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; f
   height: 38px;
   border-radius: 10px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-solid);
   font-weight: 700;
   letter-spacing: 0.5px;
 }
@@ -140,7 +142,8 @@ input, select, textarea {
   border-radius: 8px;
 }
 textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
-input:focus-visible, select:focus-visible, textarea:focus-visible, .button:focus-visible {
+input:focus-visible, select:focus-visible, textarea:focus-visible, .button:focus-visible,
+.table-wrap:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -164,7 +167,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .button:focus
 }
 .button:hover { border-color: var(--accent); }
 .button:disabled { opacity: 0.55; cursor: progress; }
-.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-solid); }
 .button.ghost { background: transparent; }
 .button.not-permitted { border-style: dashed; color: var(--muted); }
 .button.icon { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
@@ -281,8 +284,8 @@ table { border-collapse: collapse; width: 100%; }
   color: var(--muted);
 }
 .stepper span.done { background: var(--accent-soft); color: var(--accent); }
-.stepper span.current { background: var(--accent); color: #fff; font-weight: 700; }
-.stepper span.rejected { background: var(--bad); color: #fff; font-weight: 700; }
+.stepper span.current { background: var(--accent); color: var(--on-solid); font-weight: 700; }
+.stepper span.rejected { background: var(--bad); color: var(--on-solid); font-weight: 700; }
 
 .table-wrap { overflow-x: auto; }
 .lines th, .lines td, .audit th, .audit td {
