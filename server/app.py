@@ -35,6 +35,8 @@ MAX_DISCARD_BYTES = 2 * MAX_REQUEST_BYTES
 # Far more digits than any real length; Python refuses to convert numbers with over 4300 digits.
 MAX_LENGTH_DIGITS = 20
 REQUEST_TIMEOUT_SECONDS = 10
+# After answering, how long to wait for the rest of a request that was not read.
+LEFTOVER_TIMEOUT_SECONDS = 1
 # The longest one connection may last in total. The largest request is 64 KiB, so this only cuts
 # clients slower than about 2 KB per second.
 CONNECTION_DEADLINE_SECONDS = 30
@@ -77,7 +79,13 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
         self._deadline_timer.daemon = True  # A waiting timer must not delay stopping the server.
         self._deadline_timer.start()
 
+    def handle(self) -> None:
+        # A client that disappears, or is cut at the deadline, is normal and not worth a traceback.
+        with suppress(ConnectionError):
+            super().handle()
+
     def finish(self) -> None:
+        self._discard_leftovers()
         # Without this, every finished request would leave a thread waiting for the deadline.
         self._deadline_timer.cancel()
         super().finish()
@@ -86,6 +94,19 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
         # Shutting the socket down wakes the thread blocked on reading it, so that thread can end.
         with suppress(OSError):  # The client may have disconnected at the same moment.
             self.connection.shutdown(socket.SHUT_RDWR)
+
+    def _discard_leftovers(self) -> None:
+        """Closing while the client is still sending can destroy the answer on its way there.
+        So say "nothing more from us" first, then read what is left; most clients just close."""
+        with suppress(OSError):  # Also covers a timeout: the client had its chance.
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(LEFTOVER_TIMEOUT_SECONDS)
+            discarded = 0
+            while discarded < MAX_DISCARD_BYTES and (data := self.connection.recv(MAX_REQUEST_BYTES)):
+                discarded += len(data)
+
+    def do_HEAD(self) -> None:
+        self.do_GET()  # The same headers; _send leaves the body out.
 
     def do_GET(self) -> None:
         path = self._requested_path()
@@ -205,7 +226,8 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
         self.send_header("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY)
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
 
 def _reject_constant(name: str) -> object:
