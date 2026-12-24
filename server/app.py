@@ -32,6 +32,8 @@ MAX_REQUEST_BYTES = 64 * 1024
 # How much of an oversized body we read and throw away before answering. Reading it avoids a
 # connection reset (see _read_json_body); the cap stops a client from making us read forever.
 MAX_DISCARD_BYTES = 2 * MAX_REQUEST_BYTES
+# Far more digits than any real length; Python refuses to convert numbers with over 4300 digits.
+MAX_LENGTH_DIGITS = 20
 REQUEST_TIMEOUT_SECONDS = 10
 # The longest one connection may last in total. The largest request is 64 KiB, so this only cuts
 # clients slower than about 2 KB per second.
@@ -86,8 +88,10 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
             self.connection.shutdown(socket.SHUT_RDWR)
 
     def do_GET(self) -> None:
-        path = urlsplit(self.path).path
-        if path in STATIC_FILES:
+        path = self._requested_path()
+        if path is None:
+            self._send_json(400, {"error": "the address cannot be read"})
+        elif path in STATIC_FILES:
             file_name, content_type = STATIC_FILES[path]
             self._send(200, (WEB_DIRECTORY / file_name).read_bytes(), content_type)
         elif path == "/api/catalog":
@@ -96,7 +100,11 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "not found"})
 
     def do_POST(self) -> None:
-        if urlsplit(self.path).path != "/api/replay":
+        path = self._requested_path()
+        if path is None:
+            self._send_json(400, {"error": "the address cannot be read"})
+            return
+        if path != "/api/replay":
             self._send_json(404, {"error": "not found"})
             return
         try:
@@ -136,6 +144,13 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
         if os.environ.get("QUOTE_SIM_ACCESS_LOG") == "1":
             super().log_message(format, *args)
 
+    def _requested_path(self) -> str | None:
+        """None means the address is malformed, such as "http://["."""
+        try:
+            return urlsplit(self.path).path
+        except ValueError:
+            return None
+
     def _read_json_body(self) -> object:
         # The body is read BEFORE the other checks. If we answer 400 and close the connection
         # while the client's body is still unread, Windows sends a reset (RST) and the client
@@ -143,6 +158,8 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
         length_text = self.headers.get("Content-Length", "")
         if not length_text.isascii() or not length_text.isdecimal():
             raise BadRequest("Content-Length is required")
+        if len(length_text) > MAX_LENGTH_DIGITS:
+            raise BadRequest("request is too large")
         length = int(length_text)
         if length > MAX_REQUEST_BYTES:
             self.rfile.read(min(length, MAX_DISCARD_BYTES))
@@ -163,8 +180,15 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
             json.dumps(body, ensure_ascii=False, default=str).encode("utf-8")
             return body
         # RecursionError: a small body such as 20,000 nested "[" exhausts the parser's stack.
-        # Without catching it the thread dies and the client gets no answer at all.
-        except (UnicodeError, json.JSONDecodeError, ValueError, RecursionError) as error:
+        # ArithmeticError: Decimal cannot hold a number such as 1e99999999999999999999.
+        # Without catching them the thread dies and the client gets no answer at all.
+        except (
+            UnicodeError,
+            json.JSONDecodeError,
+            ValueError,
+            RecursionError,
+            ArithmeticError,
+        ) as error:
             raise BadRequest("request body is not valid JSON") from error
 
     def _send_json(self, status: int, payload: object) -> None:

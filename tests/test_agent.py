@@ -1,3 +1,4 @@
+import time
 from decimal import Decimal
 
 import pytest
@@ -179,6 +180,17 @@ def test_dash_as_list_bullet_is_not_a_minus_sign() -> None:
     parsed = parse_request("- 5 widgets\n- 3 cables")
 
     assert parsed.items == (RequestedItem(5, "widgets"), RequestedItem(3, "cables"))
+
+
+def test_long_run_of_digits_and_spaces_is_read_quickly() -> None:
+    # The server answers other visitors only between regex matches, so one slow text delays them.
+    text = "1" * 333 + " " * 666 + "z"
+
+    start = time.perf_counter()
+    with pytest.raises(NeedsClarification):
+        parse_request(text)
+
+    assert time.perf_counter() - start < 0.2
 
 
 def test_superscript_digit_is_asked_about() -> None:

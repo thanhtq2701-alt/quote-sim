@@ -321,6 +321,40 @@ def test_half_an_emoji_returns_400(port: int, payload: dict[str, Any]) -> None:
     assert "not valid JSON" in body["error"]
 
 
+def test_number_with_a_huge_exponent_returns_400(port: int) -> None:
+    status, _, body = request(
+        port,
+        "POST",
+        "/api/replay",
+        b'{"viewer": "sales-01", "steps": [], "x": 1e99999999999999999999}',
+    )
+
+    assert status == 400
+    assert "not valid JSON" in json.loads(body)["error"]
+
+
+def test_content_length_with_thousands_of_digits_returns_400(port: int) -> None:
+    connection = HTTPConnection("127.0.0.1", port, timeout=5)
+    connection.request("POST", "/api/replay", headers={"Content-Length": "9" * 5000})
+    response = connection.getresponse()
+
+    assert response.status == 400
+    assert "too large" in json.loads(response.read())["error"]
+    connection.close()
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_address_that_cannot_be_read_returns_400(port: int, method: str) -> None:
+    # A raw socket, because HTTPConnection refuses to send this address.
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as client:
+        client.sendall(f"{method} http://[ HTTP/1.0\r\n\r\n".encode())
+        with client.makefile("rb") as answer:
+            head, _, body = answer.read().partition(b"\r\n\r\n")
+
+    assert b" 400 " in head.splitlines()[0]
+    assert "address" in json.loads(body)["error"]
+
+
 def test_whole_emoji_in_rejection_reason_is_kept(port: int) -> None:
     reason = "Too high \U0001f642"
 
