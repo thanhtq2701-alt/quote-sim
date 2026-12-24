@@ -13,7 +13,7 @@
       <span class="logo" aria-hidden="true">QS</span>
       <div>
         <h1>quote-sim</h1>
-        <p>AI-agent-assisted sales quotes · humans approve · every number has evidence</p>
+        <p>A simulated agent drafts · a rule or a manager approves · every price has evidence</p>
       </div>
     </div>
     <button id="reset" class="button ghost" type="button">Reset simulation</button>
@@ -24,8 +24,8 @@
       <section class="card">
         <h2>Acting as</h2>
         <select id="actor-select" aria-label="Acting user"></select>
-        <p class="hint">Every button you press is performed as this user, and quotes are shown
-          from their point of view.</p>
+        <p class="hint">The buttons on a quote act as this user, and quotes are shown from
+          their point of view.</p>
         <div id="actor-permissions" class="chips" aria-label="Allowed actions"></div>
       </section>
 
@@ -37,7 +37,7 @@
             <textarea id="agent-request" rows="3" spellcheck="false">I need a dozen widgets and 2 support plans, please</textarea>
           </label>
           <p class="hint">Plain English works: "twenty widgets and 3 cables with a 10% discount using
-            v2 prices". If something is unclear, the agent asks instead of guessing.</p>
+            v3 prices". If something is unclear, the agent asks instead of guessing.</p>
           <label>Price list
             <select id="agent-version"></select>
           </label>

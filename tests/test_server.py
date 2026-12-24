@@ -1,4 +1,5 @@
 import json
+import re
 import socket
 import time
 from collections.abc import Iterator
@@ -190,6 +191,20 @@ def test_links_to_other_sites_open_in_new_tab_without_opener(port: int) -> None:
     for link in external:
         assert link.get("target") == "_blank", link["href"]
         assert "noopener" in link.get("rel", "").split(), link["href"]
+
+
+def test_example_request_shown_on_the_page_is_understood(port: int) -> None:
+    # Read from the page itself, so the example and the price lists cannot drift apart again.
+    _, _, page = request(port, "GET", "/")
+    example = re.search(r'Plain English works: "([^"]+)"', " ".join(page.decode("utf-8").split()))
+    assert example is not None
+
+    status, body = post_replay(
+        port, {"viewer": "sales-01", "steps": [{**AGENT_DRAFT, "request": example[1]}]}
+    )
+
+    assert status == 200, body
+    assert len(body["quotes"][0]["lines"]) == 2
 
 
 def test_catalog_lists_users_and_price_lists_but_no_costs(port: int) -> None:

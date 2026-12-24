@@ -2,8 +2,22 @@
 
 What changed in quote-sim, newest first. There are no numbered releases, so entries are grouped by
 the day they reached `main`, under the usual
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. New pull requests add their own
-entry.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings. A pull request adds an entry
+when it changes something users can see.
+
+## 2026-12-24
+
+### Changed
+
+- The top line and the "Acting as" hint now say exactly what happens: a rule or a manager approves,
+  every price has evidence, and the buttons on a quote act as the chosen user. ([#26])
+
+### Fixed
+
+- After every action the page scrolls to the result if it is off the screen. Before, tapping "Draft
+  quote" on a phone seemed to do nothing. ([#26])
+- The example request on the page now works. It asked for cables at v2 prices, but only price list
+  v3 has cables. ([#26])
 
 ## 2026-12-22
 
@@ -167,3 +181,4 @@ entry.
 [#22]: https://github.com/thanhtq2701-alt/quote-sim/pull/22
 [#23]: https://github.com/thanhtq2701-alt/quote-sim/pull/23
 [#24]: https://github.com/thanhtq2701-alt/quote-sim/pull/24
+[#26]: https://github.com/thanhtq2701-alt/quote-sim/pull/26
