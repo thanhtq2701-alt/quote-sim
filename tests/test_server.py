@@ -417,6 +417,48 @@ def test_dripping_client_is_disconnected_at_connection_deadline(
     assert disconnected
 
 
+def test_cut_connection_leaves_no_traceback(
+    port: int, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(QuoteSimHandler, "connection_deadline", 0.3)
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as client:
+        # The promised body never comes, so the server cuts the connection.
+        client.sendall(b"POST /api/replay HTTP/1.0\r\nContent-Length: 100\r\n\r\n")
+        assert client.recv(1024) == b""
+
+    give_up_at = time.monotonic() + 5
+    while any("process_request_thread" in thread.name for thread in running_threads()):
+        assert time.monotonic() < give_up_at, "the server thread did not end"
+        time.sleep(0.01)
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "expected"), [("POST", "/api/nope", b"404"), ("PUT", "/api/replay", b"501")]
+)
+def test_refused_request_is_answered_even_if_its_body_arrives_late(
+    port: int, method: str, path: str, expected: bytes
+) -> None:
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as client:
+        client.sendall(f"{method} {path} HTTP/1.0\r\nContent-Length: 2000\r\n\r\n".encode())
+        for _ in range(2):
+            time.sleep(0.05)  # By now the server has answered, without reading the body.
+            client.sendall(b"x" * 1000)
+        answer = client.recv(1024)
+
+    assert answer.split()[1] == expected
+
+
+def test_head_request_gets_the_headers_of_the_page_without_its_body(port: int) -> None:
+    # Some link checkers ask with HEAD; an error there makes a working link look broken.
+    _, page_headers, page = request(port, "GET", "/")
+
+    status, headers, body = request(port, "HEAD", "/")
+
+    assert (status, body) == (200, b"")
+    assert headers["Content-Length"] == page_headers["Content-Length"] == str(len(page))
+
+
 def test_finished_request_leaves_no_deadline_timer_running(port: int) -> None:
     status, _, _ = request(port, "GET", "/")
 

@@ -229,7 +229,8 @@ def test_eligible_manager_can_reject_pending_quote() -> None:
     assert rejected.state is QuoteState.REJECTED
 
 
-@pytest.mark.parametrize("blank", ["", "   "])
+# "\u200b" is a zero-width space: it is not empty, but nobody can see it.
+@pytest.mark.parametrize("blank", ["", "   ", "\u200b"])
 def test_rejection_without_reason_fails_and_is_logged(blank: str) -> None:
     workflow, audit_log = make_workflow()
 

@@ -40,6 +40,9 @@ when it changes something users can see.
 - "A quote for widgets" no longer counts as one widget: the agent asks how many. "A quote for 5
   widgets" is now understood. ([#33])
 - A discount of "-0%" is asked about instead of being stored. ([#33])
+- A refused request gets its answer even if the rest of it arrives late. ([#34])
+- Tools that check a link with a `HEAD` request get the normal answer instead of an error. ([#34])
+- A rejection reason needs at least one letter or digit, so an invisible one is refused. ([#34])
 
 ### Security
 
@@ -214,3 +217,4 @@ when it changes something users can see.
 [#30]: https://github.com/thanhtq2701-alt/quote-sim/pull/30
 [#31]: https://github.com/thanhtq2701-alt/quote-sim/pull/31
 [#33]: https://github.com/thanhtq2701-alt/quote-sim/pull/33
+[#34]: https://github.com/thanhtq2701-alt/quote-sim/pull/34

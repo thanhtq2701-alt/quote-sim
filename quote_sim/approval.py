@@ -356,7 +356,8 @@ class ApprovalWorkflow:
 
 
 def _clean_rejection_reason(reason: object) -> str:
-    if not isinstance(reason, str) or not reason.strip():
+    # Asking for a letter or digit also refuses text nobody can see, such as a zero-width space.
+    if not isinstance(reason, str) or not any(character.isalnum() for character in reason):
         raise ValidationError("a rejection needs a reason")
     cleaned = reason.strip()
     if len(cleaned) > MAX_REJECTION_REASON_LENGTH:
