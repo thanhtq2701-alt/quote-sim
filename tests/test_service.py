@@ -179,7 +179,7 @@ def test_editing_pending_quote_raises_invalid_transition_and_is_logged(
     quote_id = draft_with_widget(desk)
     desk.submit("sales-1", quote_id)
 
-    with pytest.raises(InvalidTransition, match="pending_approval"):
+    with pytest.raises(InvalidTransition, match="cannot edit a quote that is pending approval"):
         desk.remove_line("sales-1", quote_id, 0)
 
     entry = audit_log.entries[-1]

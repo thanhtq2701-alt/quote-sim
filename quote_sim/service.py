@@ -234,7 +234,8 @@ class QuoteDesk:
             user = self._authorize(actor_id, action)
             quote = self._find(quote_id)
             if quote.state not in {QuoteState.DRAFT, QuoteState.APPROVED}:
-                raise InvalidTransition(f"cannot edit a quote in {quote.state.value}")
+                state = quote.state.value.replace("_", " ")
+                raise InvalidTransition(f"cannot edit a quote that is {state}")
             if quote.state is QuoteState.APPROVED:
                 action = Action.EDIT_APPROVED  # So a failed edit is logged under the right name.
             new_lines, details = build_edit(quote)

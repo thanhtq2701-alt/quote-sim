@@ -11,6 +11,8 @@ when it changes something users can see.
 
 - The top line and the "Acting as" hint now say exactly what happens: a rule or a manager approves,
   every price has evidence, and the buttons on a quote act as the chosen user. ([#26])
+- A note under the audit log says that the log is rebuilt on every click, so its read entries show
+  only the user you are acting as. ([#30])
 
 ### Fixed
 
@@ -22,6 +24,8 @@ when it changes something users can see.
   question, and a request with half an emoji gets a clear error (HTTP 400). ([#27])
 - Three malformed requests get a clear error (HTTP 400) instead of a dropped connection: a number too
   large to store, a length with thousands of digits, and an unreadable address. ([#29])
+- An action that a quote's state does not allow is explained in plain words: "cannot approve a quote
+  that is rejected" instead of "cannot approve_quote a quote in rejected". ([#30])
 
 ### Security
 
@@ -193,3 +197,4 @@ when it changes something users can see.
 [#26]: https://github.com/thanhtq2701-alt/quote-sim/pull/26
 [#27]: https://github.com/thanhtq2701-alt/quote-sim/pull/27
 [#29]: https://github.com/thanhtq2701-alt/quote-sim/pull/29
+[#30]: https://github.com/thanhtq2701-alt/quote-sim/pull/30

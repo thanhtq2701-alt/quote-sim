@@ -313,7 +313,7 @@ def test_sales_can_send_approved_quote_and_sent_is_final() -> None:
     sent = workflow.send(quote, "sales-2", Role.SALES)
 
     assert sent.state is QuoteState.SENT
-    with pytest.raises(InvalidTransition):
+    with pytest.raises(InvalidTransition, match="cannot send a quote that is sent"):
         workflow.send(sent, "sales-2", Role.SALES)
     assert audit_log.entries[-1].details["result"] == "failed"
 
@@ -326,7 +326,7 @@ def test_invalid_transition_is_rejected_and_logged_without_state_change() -> Non
         line_items=(make_line_item("0.20"),),
     )
 
-    with pytest.raises(InvalidTransition):
+    with pytest.raises(InvalidTransition, match="cannot approve a quote that is a draft"):
         workflow.approve(quote, "manager-1", Role.MANAGER)
 
     assert quote.state is QuoteState.DRAFT
