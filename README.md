@@ -41,6 +41,15 @@ because the free server sleeps)
   a request or a discount is unclear, the program asks first, and nothing is logged.
 - **Cost is need-to-know:** only managers see cost and margin.
 
+**Worth a look**
+
+- `0.3` could mean 0.3% or 30%, so the program asks instead of guessing:
+  [quote_sim/interpret.py](quote_sim/interpret.py).
+- An older price list hid a discount of about 17% in the sample data. Such quotes now need a manager:
+  [docs/PROJECT.md](docs/PROJECT.md), question 10.
+- Denied attempts are logged as well as successful ones:
+  [quote_sim/service.py](quote_sim/service.py).
+
 ## Problem
 
 Sales quotes can be difficult to review when pricing evidence, permissions, and approval history
