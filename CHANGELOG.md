@@ -18,6 +18,8 @@ when it changes something users can see.
   quote" on a phone seemed to do nothing. ([#26])
 - The example request on the page now works. It asked for cables at v2 prices, but only price list
   v3 has cables. ([#26])
+- Two unusual inputs no longer end in a dropped connection: a quantity such as "² widgets" gets a
+  question, and a request with half an emoji gets a clear error (HTTP 400). ([#27])
 
 ## 2026-12-22
 
@@ -182,3 +184,4 @@ when it changes something users can see.
 [#23]: https://github.com/thanhtq2701-alt/quote-sim/pull/23
 [#24]: https://github.com/thanhtq2701-alt/quote-sim/pull/24
 [#26]: https://github.com/thanhtq2701-alt/quote-sim/pull/26
+[#27]: https://github.com/thanhtq2701-alt/quote-sim/pull/27

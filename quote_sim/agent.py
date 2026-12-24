@@ -292,8 +292,8 @@ def _tokens(chunk: str) -> list[object]:
             if following is not None and (following in MULTIPLIER_WORDS or following in NUMBER_WORDS):
                 continue
             tokens.append(_Quantity(1))
-        elif token[0].isdigit():
-            if not token.isdigit():
+        elif token[0].isdecimal():  # Not isdigit(): it accepts "\u00b2", which int() cannot read.
+            if not token.isdecimal():
                 raise NeedsClarification(f"quantity must be a whole number, not {token}")
             if len(token) > MAX_QUANTITY_DIGITS:
                 raise NeedsClarification(f"quantity {token} is too large")
