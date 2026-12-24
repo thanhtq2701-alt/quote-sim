@@ -6,14 +6,21 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Live demo](https://img.shields.io/badge/live%20demo-onrender.com-46E3B7?logo=render&logoColor=white)](https://quote-sim.onrender.com)
 
-A small Python simulator for learning how an AI-agent-assisted sales-quote workflow can keep human
-approval, access control, evidence, and audit history explicit. It uses fake data and makes no real
-LLM or external API calls.
+quote-sim is a small web page and Python program about sales quotes. A simulated agent drafts a price
+quote, people or a written rule approve it, and a log records who did what. It is a personal project
+for exploring this idea, not a product. The data is fake, and the agent follows fixed rules: there is
+no real AI model in it.
 
-**Live demo:** https://quote-sim.onrender.com (fake data only; the free server sleeps when idle, so
-the first visit can take about a minute).
+**Try it in a minute:** https://quote-sim.onrender.com (the first load can take about a minute,
+because the free server sleeps)
 
-Part of Thanh's City: [Khu làm việc](https://thanhcity.onrender.com/#khu-lam-viec).
+1. Under **Try a scenario**, press **Blocked shortcuts**. The audit log shows two denied attempts in
+   red.
+2. Under **Acting as**, choose **Manager M1**. The same quote now also shows its cost and margin.
+3. Under **Ask the agent**, type `5 widgets with a 0.3 discount` and press **Draft quote**. It asks
+   whether you mean 30% or 0.3%.
+
+![The page after step 2: a rejected quote with cost and margin, and an audit log with two denied attempts in red](docs/screenshot.png)
 
 **At a glance**
 
@@ -21,11 +28,12 @@ Part of Thanh's City: [Khu làm việc](https://thanhcity.onrender.com/#khu-lam-
   and sends; a manager approves, but never a quote they created or submitted.
 - **Never one person alone:** when the policy approves a quote instead of a manager, someone other
   than the submitter must send it.
-- **Every number has evidence:** each line keeps its price-list version, unit-price snapshot, and
+- **Every price has evidence:** each line keeps its price-list version, unit-price snapshot, and
   discount rule, and a quote without valid evidence cannot be submitted.
 - **Policy, not guesswork:** low discounts on current prices are approved by a named policy rule;
   anything above the threshold, or priced from an older price list, waits for a manager.
-- **Everything is audited:** an append-only log records every action, including denied attempts.
+- **Every attempt on a quote is logged:** the log is append-only and includes denied attempts. A
+  request the agent does not understand is not logged.
 - **Cost is need-to-know:** only managers see cost and margin.
 
 ## Problem
@@ -81,8 +89,8 @@ review; until then, open points use interim decisions listed at the end of that 
 - `.gitattributes` stores and checks out every text file with LF line endings, so Windows and
   Linux (CI) see identical files whatever each machine's `core.autocrlf` setting is.
 - The browser demo is hosted on Render from `render.yaml`, so its settings are reviewed in pull
-  requests. It deploys only after CI passes on `main`, runs Python 3.14.10 (a version CI tests),
-  and its build runs the fake-data check instead of installing anything.
+  requests. It deploys only after CI passes on `main`, runs Python 3.14.10 (CI tests the 3.14
+  series), and its build runs the fake-data check instead of installing anything.
 - The web server serves only a fixed list of files, limits requests to 64 KiB and 200 steps,
   answers malformed JSON (including deeply nested JSON) with HTTP 400, closes connections that stay
   idle for 10 seconds or last longer than 30 seconds in total, and sends a strict
@@ -90,9 +98,11 @@ review; until then, open points use interim decisions listed at the end of that 
 
 ## How to run
 
-In PowerShell, from the project root:
+In PowerShell:
 
 ```powershell
+git clone https://github.com/thanhtq2701-alt/quote-sim.git
+cd quote-sim
 py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -100,9 +110,13 @@ python -m tools.check_data
 python -m pytest
 ```
 
+If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope Process RemoteSigned`
+first; it only affects the current window. On macOS or Linux, replace the two `.venv` lines with
+`python3 -m venv .venv` and `source .venv/bin/activate`.
+
 `tools.check_data` checks the fake files in `data/` (every price list is listed in
 `quote_sim/config.py` and named after its version, every role has a user, every product sold in
-the newest price list has a cost). GitHub Actions runs the same two commands on Python 3.11, 3.12,
+the newest price list has a cost). GitHub Actions runs the last two commands on Python 3.11, 3.12,
 3.13, and 3.14 for every push and pull request.
 
 The virtual environment is local and excluded from Git. Use a Python 3.11+ launcher version in
@@ -163,20 +177,29 @@ questions in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## AI assistance
 
-Most of the code, tests, and documentation in this repository was written by AI assistants and
-directed by the project owner. GitHub Copilot co-authored the first version (2026-11-05); Claude has
-written most changes since then, including this section.
+Most of the code, tests, and documentation was written by AI assistants and directed by the project
+owner. GitHub Copilot co-authored the first version and wrote PR [#18](https://github.com/thanhtq2701-alt/quote-sim/pull/18).
+Claude wrote most of the rest, including this section.
 
 **What the project owner did**
 
-- Wrote the brief: the problem, the roles, the quote states, and the approval and evidence rules.
+- Started the project and wrote its brief ([CLAUDE.md](CLAUDE.md)) with AI help: the problem, the
+  roles, the quote states, and the approval and evidence rules.
 - Set the limits: standard library and pytest only, `Decimal` for money, fake data only, no real
   LLM, and no running cost.
+- Decided who may revise a rejected quote and edit an approved one ([#14](https://github.com/thanhtq2701-alt/quote-sim/pull/14)).
+- Decided that a rule-approved quote needs a second person to send it ([#12](https://github.com/thanhtq2701-alt/quote-sim/pull/12)),
+  and that old price lists need a manager ([#11](https://github.com/thanhtq2701-alt/quote-sim/pull/11)).
+- Decided that a rejection needs a reason ([#15](https://github.com/thanhtq2701-alt/quote-sim/pull/15)).
+- Kept the nine workflow questions open for an engineer instead of calling them settled
+  ([#3](https://github.com/thanhtq2701-alt/quote-sim/pull/3)).
+- Protected the `main` branch, so every change needs a pull request and passing checks
+  ([#4](https://github.com/thanhtq2701-alt/quote-sim/pull/4)).
+- Put the site online on Render and checked it in a browser ([#5](https://github.com/thanhtq2701-alt/quote-sim/pull/5), [#6](https://github.com/thanhtq2701-alt/quote-sim/pull/6)).
+- Decided that the page scrolls to the result of every action ([#26](https://github.com/thanhtq2701-alt/quote-sim/pull/26)).
 - Approved a written plan, and the list of new tests where there were any, before the AI changed
   the code.
-- Ran the Git commands and merged each pull request.
-- Made the open decisions, choosing between options the AI compared: who may revise or edit a quote,
-  when a second person is needed, and what happens with old price lists.
+- Ran the Git commands and merged every pull request.
 
 **What the AI did**
 
@@ -188,3 +211,8 @@ written most changes since then, including this section.
 
 Passing tests show that the code does what the tests say, not that the business rules are right. No
 engineer has reviewed the workflow yet, and the sample values are not real business rules.
+
+---
+
+Part of [Thanh's City](https://thanhcity.onrender.com/#khu-lam-viec), a 3D city that links to my
+other sites (in Vietnamese).
