@@ -21,6 +21,7 @@ from server.scenario import MAX_STEPS, StepFormatError, replay
 
 AGENT_DRAFT = {"action": "agent_draft", "actor": "agent-01", "request": "60 x sample-widget"}
 SUBMIT = {"action": "submit", "actor": "sales-01", "quote_id": "Q-0001"}
+REJECT = {"action": "reject", "actor": "manager-01", "quote_id": "Q-0001"}
 
 
 # ----- replay, without HTTP -------------------------------------------------------------------
@@ -299,6 +300,37 @@ def test_deeply_nested_json_is_rejected_with_400(port: int) -> None:
     # client must get a 400, never a dropped connection.
     assert status == 400
     assert "error" in json.loads(response)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"viewer": "\ud83d", "steps": []},
+        {"viewer": "sales-01", "steps": [{**SUBMIT, "actor": "\ud83d"}]},
+        {
+            "viewer": "sales-01",
+            "steps": [AGENT_DRAFT, SUBMIT, {**REJECT, "reason": "Too high \ud83d"}],
+        },
+    ],
+    ids=["viewer", "actor", "rejection reason"],
+)
+def test_half_an_emoji_returns_400(port: int, payload: dict[str, Any]) -> None:
+    status, body = post_replay(port, payload)
+
+    assert status == 400
+    assert "not valid JSON" in body["error"]
+
+
+def test_whole_emoji_in_rejection_reason_is_kept(port: int) -> None:
+    reason = "Too high \U0001f642"
+
+    status, body = post_replay(
+        port,
+        {"viewer": "sales-01", "steps": [AGENT_DRAFT, SUBMIT, {**REJECT, "reason": reason}]},
+    )
+
+    assert status == 200
+    assert body["quotes"][0]["rejection_reason"] == reason
 
 
 def test_slow_client_is_disconnected_after_timeout(

@@ -181,6 +181,12 @@ def test_dash_as_list_bullet_is_not_a_minus_sign() -> None:
     assert parsed.items == (RequestedItem(5, "widgets"), RequestedItem(3, "cables"))
 
 
+def test_superscript_digit_is_asked_about() -> None:
+    # Python calls "\u00b2" (superscript 2) a digit, but int() cannot read it.
+    with pytest.raises(NeedsClarification, match="do not understand"):
+        parse_request("\u00b2 widgets")
+
+
 @pytest.mark.parametrize("text", ["20-5 widgets", "20 5 widgets"])
 def test_two_numbers_in_digits_are_not_added_together(text: str) -> None:
     with pytest.raises(NeedsClarification, match="which product is each quantity for"):

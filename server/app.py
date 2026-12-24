@@ -153,14 +153,18 @@ class QuoteSimHandler(BaseHTTPRequestHandler):
             raise BadRequest("Content-Type must be application/json")
         try:
             # parse_float=Decimal means no binary float is ever created from request data.
-            return json.loads(
+            body = json.loads(
                 raw.decode("utf-8"),
                 parse_float=Decimal,
                 parse_constant=_reject_constant,
             )
+            # JSON can spell half an emoji ("\ud83d"), which cannot be written as UTF-8. Answers
+            # repeat parts of the request, so refuse it here instead of failing while answering.
+            json.dumps(body, ensure_ascii=False, default=str).encode("utf-8")
+            return body
         # RecursionError: a small body such as 20,000 nested "[" exhausts the parser's stack.
         # Without catching it the thread dies and the client gets no answer at all.
-        except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError) as error:
+        except (UnicodeError, json.JSONDecodeError, ValueError, RecursionError) as error:
             raise BadRequest("request body is not valid JSON") from error
 
     def _send_json(self, status: int, payload: object) -> None:
