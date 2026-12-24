@@ -66,7 +66,7 @@ def interpret_discount(text: str, unit: DiscountUnit | None = None) -> Decimal:
         number = Decimal(raw.strip())
     except InvalidOperation as error:
         raise NeedsClarification(f"discount {text.strip()!r} is not a number") from error
-    if not number.is_finite() or number < 0:
+    if not number.is_finite() or number.is_signed():  # is_signed() also catches "-0".
         raise NeedsClarification("discount must be a non-negative number")
     # The exponent is minus the number of decimal places: "12.5" has -1. It is above 0 only in
     # scientific notation such as "1e9", so one check covers both huge and tiny numbers.

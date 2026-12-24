@@ -42,7 +42,7 @@ def test_percent_text_marked_as_fraction_is_rejected() -> None:
         interpret_discount("30%", DiscountUnit.FRACTION)
 
 
-@pytest.mark.parametrize("text", ["abc", "-5"])
+@pytest.mark.parametrize("text", ["abc", "-5", "-0%"])
 def test_non_number_or_negative_discount_needs_clarification(text: str) -> None:
     with pytest.raises(NeedsClarification):
         interpret_discount(text)

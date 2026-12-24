@@ -212,15 +212,24 @@ def _reject_constant(name: str) -> object:
     raise ValueError(f"{name} is not allowed")
 
 
-def main() -> None:
+def listen_address() -> tuple[str, int]:
+    """A hosting platform sets PORT and connects from outside. Without PORT the server runs on
+    someone's own computer, so other devices on the same network cannot open it."""
+    port_text = os.environ.get("PORT")
+    if port_text is None:
+        return "127.0.0.1", DEFAULT_PORT
     try:
-        port = int(os.environ.get("PORT", str(DEFAULT_PORT)))
+        port = int(port_text)
     except ValueError as error:
         raise SystemExit("PORT must be a valid TCP port number") from error
     if not 1 <= port <= 65535:
         raise SystemExit("PORT must be between 1 and 65535")
+    return "0.0.0.0", port
 
-    server = ThreadingHTTPServer(("0.0.0.0", port), QuoteSimHandler)
+
+def main() -> None:
+    host, port = listen_address()
+    server = ThreadingHTTPServer((host, port), QuoteSimHandler)
     print(f"quote-sim listening on http://localhost:{port}")
     try:
         server.serve_forever()

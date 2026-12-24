@@ -16,6 +16,7 @@ from server.app import (
     MAX_REQUEST_BYTES,
     REQUEST_TIMEOUT_SECONDS,
     QuoteSimHandler,
+    listen_address,
 )
 from server.scenario import MAX_STEPS, StepFormatError, replay
 
@@ -477,3 +478,19 @@ def test_extreme_discount_exponent_gets_a_short_question(port: int, discount: st
     # Before the limit, "1e-999990%" was accepted and printed back as a million digits.
     assert status == 422
     assert len(body) < 1000
+
+
+def test_server_on_own_computer_accepts_only_local_connections(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PORT", raising=False)
+
+    assert listen_address() == ("127.0.0.1", 8000)
+
+
+def test_server_on_hosting_platform_accepts_outside_connections(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PORT", "10000")  # Render sets PORT and connects from outside.
+
+    assert listen_address() == ("0.0.0.0", 10000)

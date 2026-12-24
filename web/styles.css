@@ -58,6 +58,9 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 h2 { font-size: 1rem; }
 code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; }
 
+/* Read aloud by screen readers but not drawn. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 /* ----- top bar --------------------------------------------------------------------------- */
 
 .topbar {
@@ -100,10 +103,12 @@ code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; f
 /* minmax(0, 1fr) lets a column be narrower than its content. Without it, a wide table pushes the
    whole page past the edge of a phone screen instead of scrolling inside its card. */
 .sidebar, .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
+.phone-only { display: none; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 0 1rem; }
   .topbar { padding: 0.8rem 1rem; }
   .brand p { display: none; }
+  .phone-only { display: block; }
 }
 
 .card {

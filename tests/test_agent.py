@@ -186,11 +186,31 @@ def test_long_run_of_digits_and_spaces_is_read_quickly() -> None:
     # The server answers other visitors only between regex matches, so one slow text delays them.
     text = "1" * 333 + " " * 666 + "z"
 
-    start = time.perf_counter()
+    start = time.thread_time()  # Our own work only, so a busy computer cannot fail the test.
     with pytest.raises(NeedsClarification):
         parse_request(text)
 
-    assert time.perf_counter() - start < 0.2
+    assert time.thread_time() - start < 0.2
+
+
+@pytest.mark.parametrize("text", ["I need a quote for widgets", "a new customer wants widgets"])
+def test_article_before_quote_or_customer_is_not_a_quantity(text: str) -> None:
+    # "a quote" says nothing about how many widgets, so the agent must not read it as one.
+    with pytest.raises(NeedsClarification, match="how many widgets"):
+        parse_request(text)
+
+
+def test_a_quote_for_five_widgets_is_five_widgets() -> None:
+    parsed = parse_request("I need a quote for 5 widgets")
+
+    assert parsed.items == (RequestedItem(5, "widgets"),)
+
+
+@pytest.mark.parametrize("text", ["5 widgets, .5% off", ".5 widgets"])
+def test_number_starting_with_a_dot_is_asked_about(text: str) -> None:
+    # The dot used to be dropped, which turned a 0.5% discount into 5%.
+    with pytest.raises(NeedsClarification, match="write 0.5 instead of .5"):
+        parse_request(text)
 
 
 def test_superscript_digit_is_asked_about() -> None:

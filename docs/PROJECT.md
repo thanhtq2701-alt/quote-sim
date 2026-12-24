@@ -14,7 +14,7 @@ data/               fake price lists (v1–v3), users, internal cost sheet
 docs/               this overview, the workflow map, deployment notes
 quote_sim/          the domain library (no web code)
 server/             standard-library HTTP server: JSON API + static files
-tests/              pytest suite, one file per module
+tests/              pytest suite, grouped by area
 tools/              maintenance scripts (python -m tools.check_data)
 web/                the browser page: index.html, app.js, styles.css (no build step)
 CHANGELOG.md        what changed, by day, with links to pull requests

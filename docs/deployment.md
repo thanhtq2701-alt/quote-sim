@@ -66,9 +66,9 @@ Doing it in this order means the deployed version is always one that CI has test
 
 ## How the server works
 
-The server binds to `0.0.0.0` and reads the listening port from the `PORT` environment variable
-provided by the hosting platform (Render sets `10000`). For local testing, `PORT` defaults to
-`8000`; open `http://localhost:8000`.
+The hosting platform sets the `PORT` environment variable (Render uses `10000`), and the server then
+binds to `0.0.0.0` on that port. Without `PORT` it binds to `127.0.0.1:8000`, so on your own computer
+only that computer can open it, at `http://localhost:8000`.
 
 Each click sends the browser's whole list of steps to `POST /api/replay`. The server replays
 them on a fresh in-memory desk and returns the quotes (shaped for the chosen user) and the audit

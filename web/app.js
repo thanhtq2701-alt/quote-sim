@@ -45,7 +45,7 @@ const SCENARIOS = [
   },
   {
     title: "Blocked shortcuts",
-    text: "Sales tries to approve its own deal, the agent tries to send — both denied and logged.",
+    text: "Sales tries to approve its own deal, the agent tries to send — both denied and logged. A manager then rejects the quote for its discount.",
     actor: "sales-01",
     steps: (agent) => [
       { action: "agent_draft", actor: agent, request: "55 x sample-gadget" },
@@ -338,7 +338,7 @@ function renderLines(quote) {
     h("th", {}, "Evidence"),
     showCost ? h("th", { class: "num" }, "Unit cost") : null,
     showCost ? h("th", { class: "num" }, "Margin") : null,
-    h("th", {}, ""),
+    h("th", {}, h("span", { class: "visually-hidden" }, "Remove")),
   );
   const rows = quote.lines.map((line, index) =>
     h(
