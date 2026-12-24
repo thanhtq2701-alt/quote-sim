@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Callable
@@ -114,6 +115,22 @@ def test_submission_without_evidence_fails_and_is_logged() -> None:
 
     assert quote.state is QuoteState.DRAFT
     assert audit_log.entries[-1].details["result"] == "failed"
+
+
+def test_submission_without_lines_fails() -> None:
+    workflow, _ = make_workflow()
+
+    with pytest.raises(MissingEvidence, match="no line items"):
+        workflow.submit(Quote(quote_id="quote-1", creator_id="sales-1"), "sales-2", Role.SALES)
+
+
+def test_submission_with_price_different_from_its_evidence_fails() -> None:
+    workflow, _ = make_workflow()
+    cheaper_line = replace(make_line_item("0"), unit_price=Decimal("1.00"))
+    quote = Quote(quote_id="quote-1", creator_id="sales-1", line_items=(cheaper_line,))
+
+    with pytest.raises(ValidationError, match="evidence price does not match"):
+        workflow.submit(quote, "sales-2", Role.SALES)
 
 
 def test_submission_discount_above_maximum_fails_and_is_logged() -> None:

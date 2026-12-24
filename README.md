@@ -17,11 +17,11 @@ AI assistants wrote most of the code; [AI assistance](#ai-assistance) says who d
 because the free server sleeps)
 
 1. Under **Try a scenario**, press **Blocked shortcuts**. The audit log shows two denied attempts in
-   red (on a phone, scroll down to it).
-2. Under **Acting as**, choose **Manager M1**. The same quote now also shows its cost and margin (on
-   a phone, scroll down to the quote and swipe its table left).
-3. Under **Ask the agent**, type `5 widgets with a 0.3 discount` and press **Draft quote**. It asks
-   whether you mean 30% or 0.3%.
+   red (on a phone, scroll down to it and swipe the table left to see why).
+2. Under **Acting as**, at the top of the page, choose **Manager M1**. The same quote now also shows
+   its cost and margin (on a phone, scroll down to the quote and swipe its table left).
+3. Under **Ask the agent** (on a phone, scroll back up), type `5 widgets with a 0.3 discount` and
+   press **Draft quote**. It asks whether you mean 30% or 0.3%.
 
 ![The page after step 2: a rejected quote with cost and margin, and an audit log with two denied attempts in red](docs/screenshot.png)
 
@@ -162,17 +162,17 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 210 tests passed.
+Verified with `python -m pytest -q`: 220 tests passed.
 
 - `tests/test_access.py` — 20 tests.
-- `tests/test_agent.py` — 33 tests.
-- `tests/test_approval.py` — 24 tests.
+- `tests/test_agent.py` — 38 tests.
+- `tests/test_approval.py` — 26 tests.
 - `tests/test_check_data.py` — 7 tests.
 - `tests/test_demo.py` — 4 tests.
 - `tests/test_evidence.py` — 16 tests.
-- `tests/test_interpret.py` — 11 tests.
+- `tests/test_interpret.py` — 12 tests.
 - `tests/test_pricing.py` — 14 tests.
-- `tests/test_server.py` — 36 tests.
+- `tests/test_server.py` — 38 tests.
 - `tests/test_service.py` — 32 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.
@@ -216,6 +216,9 @@ this section applies to all of them.
 - Approved a written plan, and the list of new tests where there were any, before the AI changed
   the code.
 - Ran the Git commands and merged every pull request.
+
+The plans and approvals, the decision in #26, and Copilot's part in #18 are the owner's account; the
+repository itself does not record them.
 
 **What the AI did**
 

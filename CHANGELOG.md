@@ -14,6 +14,10 @@ when it changes something users can see.
 - A note under the audit log says that the log is rebuilt on every click, so its read entries show
   only the user you are acting as. ([#30])
 - "Try a scenario" is now right below "Acting as", so a first-time visitor sees it sooner. ([#31])
+- On a phone, the page starts with one line about what it does, and the "Blocked shortcuts" scenario
+  says that a manager rejects the quote for its discount. ([#33])
+- Without a `PORT` setting, `python -m server` accepts connections only from the same computer, not
+  from the whole network. ([#33])
 
 ### Fixed
 
@@ -31,6 +35,11 @@ when it changes something users can see.
   white, so it is easier to read. ([#31])
 - The tables can be reached and scrolled with the keyboard, and have names for screen readers.
   ([#31])
+- The agent asks about a number that starts with a dot. It read ".5% off" as 5%, ten times too much.
+  ([#33])
+- "A quote for widgets" no longer counts as one widget: the agent asks how many. "A quote for 5
+  widgets" is now understood. ([#33])
+- A discount of "-0%" is asked about instead of being stored. ([#33])
 
 ### Security
 
@@ -204,3 +213,4 @@ when it changes something users can see.
 [#29]: https://github.com/thanhtq2701-alt/quote-sim/pull/29
 [#30]: https://github.com/thanhtq2701-alt/quote-sim/pull/30
 [#31]: https://github.com/thanhtq2701-alt/quote-sim/pull/31
+[#33]: https://github.com/thanhtq2701-alt/quote-sim/pull/33

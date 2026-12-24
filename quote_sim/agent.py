@@ -63,11 +63,15 @@ VERSION_PATTERN = re.compile(
     r"(?:\b(?:using|use|from|with|on|at)\s+)?(?:\bthe\s+)?(?:\bprice[\s-]*list\s+)?"
     r"\b(?P<version>v\d+)\b(?:\s+(?:prices?|price[\s-]*list|pricing))?"
 )
+# In "a quote for widgets" the "a" belongs to the quote; it does not mean one widget.
+NOT_AN_ITEM = re.compile(r"\ban?\s+(?:new\s+)?(?:quote|quotation|order|customer|company|total)\b")
 ITEM_SEPARATORS = re.compile(r"[,;\n]+|\band\b|&|\bplus\b")
 TOKEN_PATTERN = re.compile(r"\d+(?:\.\d+)?|[a-z][a-z0-9-]*|\S")
 PUNCTUATION = set(".!?:()\"'-")
 # A dash touching a number, as in "-5". Not the bullet in "- 5 widgets", nor the dash in "20-5".
 MINUS_SIGN = re.compile(r"(?<![a-z0-9])-\d")
+# ".5" without the zero. A lone dot counts as punctuation, so ".5%" would be read as 5%.
+LEADING_DOT = re.compile(r"(?<!\d)\.\d")
 
 
 # ----- policy --------------------------------------------------------------------------------
@@ -166,6 +170,9 @@ def parse_request(text: str) -> ParsedRequest:
     # Same-length replacements only, so the text stays recognisable in error messages.
     normalized = text.lower().replace("×", "x").replace("*", "x")
     normalized = re.sub(r"\bx(?=\d)", "x ", normalized)
+
+    if LEADING_DOT.search(normalized):
+        raise NeedsClarification("a number starts with a dot; write 0.5 instead of .5")
 
     normalized, discount_text, before_discount, after_discount = _extract_discount(normalized)
     normalized, version = _extract_version(normalized)
@@ -281,7 +288,7 @@ def _tokens(chunk: str) -> list[object]:
     """Turn words into quantities where possible; drop filler; reject what cannot be read."""
     raw = [
         token
-        for token in TOKEN_PATTERN.findall(chunk)
+        for token in TOKEN_PATTERN.findall(NOT_AN_ITEM.sub(" ", chunk))
         if token not in FILLER_WORDS and token not in PUNCTUATION
     ]
     tokens: list[object] = []
