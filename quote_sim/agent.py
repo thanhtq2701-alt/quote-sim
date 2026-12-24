@@ -50,7 +50,9 @@ FILLER_WORDS = {
     "with", "new", "total", "in",
 }
 
-DISCOUNT_VALUE = r"(?P<value>\d+(?:\.\d+)?)\s*(?P<suffix>%|percent\b)?"
+# "\s*+" takes all the spaces at once and never gives any back. With a plain "\s*", the spaces after
+# this pattern could match the same ones, and a long run would be tried in every possible split.
+DISCOUNT_VALUE = r"(?P<value>\d+(?:\.\d+)?)\s*+(?P<suffix>%|percent\b)?"
 DISCOUNT_PATTERNS = (
     # "with a 10% discount", "at 10% off", "0.1 discount"
     re.compile(rf"(?:\b(?:with|at)\s+)?(?:\ban?\s+)?{DISCOUNT_VALUE}\s*(?:discount|off)\b"),

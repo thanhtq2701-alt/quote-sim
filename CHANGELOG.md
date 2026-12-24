@@ -20,6 +20,13 @@ when it changes something users can see.
   v3 has cables. ([#26])
 - Two unusual inputs no longer end in a dropped connection: a quantity such as "² widgets" gets a
   question, and a request with half an emoji gets a clear error (HTTP 400). ([#27])
+- Three malformed requests get a clear error (HTTP 400) instead of a dropped connection: a number too
+  large to store, a length with thousands of digits, and an unreadable address. ([#29])
+
+### Security
+
+- A request of about 1,000 characters could keep the server busy for up to a second and delay every
+  other visitor. It now takes about a hundredth of a second. ([#29])
 
 ## 2026-12-22
 
@@ -185,3 +192,4 @@ when it changes something users can see.
 [#24]: https://github.com/thanhtq2701-alt/quote-sim/pull/24
 [#26]: https://github.com/thanhtq2701-alt/quote-sim/pull/26
 [#27]: https://github.com/thanhtq2701-alt/quote-sim/pull/27
+[#29]: https://github.com/thanhtq2701-alt/quote-sim/pull/29
