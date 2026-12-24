@@ -8,15 +8,18 @@
 
 quote-sim is a small web page and Python program about sales quotes. A simulated agent drafts a price
 quote, people or a written rule approve it, and a log records who did what. It is a personal project
-for exploring this idea, not a product. The data is fake, and the agent follows fixed rules: there is
-no real AI model in it.
+for exploring how people can stay in control when an AI assistant prepares price quotes, not a
+product. The data is fake, and the agent follows fixed rules: there is no real AI model in it.
+
+AI assistants wrote most of the code; [AI assistance](#ai-assistance) says who did what.
 
 **Try it in a minute:** https://quote-sim.onrender.com (the first load can take about a minute,
 because the free server sleeps)
 
 1. Under **Try a scenario**, press **Blocked shortcuts**. The audit log shows two denied attempts in
-   red.
-2. Under **Acting as**, choose **Manager M1**. The same quote now also shows its cost and margin.
+   red (on a phone, scroll down to it).
+2. Under **Acting as**, choose **Manager M1**. The same quote now also shows its cost and margin (on
+   a phone, scroll down to the quote and swipe its table left).
 3. Under **Ask the agent**, type `5 widgets with a 0.3 discount` and press **Draft quote**. It asks
    whether you mean 30% or 0.3%.
 
@@ -25,15 +28,17 @@ because the free server sleeps)
 **At a glance**
 
 - **Humans stay in control:** the simulated agent can only create and edit drafts; sales submits
-  and sends; a manager approves, but never a quote they created or submitted.
+  and sends; a manager approves or rejects, and cannot create or submit quotes. As a second
+  safeguard, the code also refuses a manager's decision on a quote they created or submitted.
 - **Never one person alone:** when the policy approves a quote instead of a manager, someone other
   than the submitter must send it.
 - **Every price has evidence:** each line keeps its price-list version, unit-price snapshot, and
-  discount rule, and a quote without valid evidence cannot be submitted.
+  discount rule, and a quote without valid evidence cannot be submitted. The unit price is checked
+  against the price list; the name of the discount rule is only recorded.
 - **Policy, not guesswork:** low discounts on current prices are approved by a named policy rule;
   anything above the threshold, or priced from an older price list, waits for a manager.
-- **Every attempt on a quote is logged:** the log is append-only and includes denied attempts. A
-  request the agent does not understand is not logged.
+- **Every attempt on a quote is logged:** the log is append-only and includes denied attempts. When
+  a request or a discount is unclear, the program asks first, and nothing is logged.
 - **Cost is need-to-know:** only managers see cost and margin.
 
 ## Problem
@@ -142,7 +147,8 @@ Open `http://localhost:8000`. Pick who you are acting as, ask the rule-based age
 quote, then submit, approve, reject, or send it as different users. Quotes are shown from the
 acting user's point of view (only managers see cost and margin), and the audit log lists every
 attempt, including denied ones. Nothing is saved: the browser keeps the list of steps and the
-server replays them on a fresh in-memory desk for every click. The same demo runs publicly at
+server replays them on a fresh in-memory desk for every click. The log is rebuilt each time too, so
+its read entries show only the user you are acting as now. The same demo runs publicly at
 https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for how it is hosted.
 
 ## Test results
@@ -179,7 +185,8 @@ questions in [docs/PROJECT.md](docs/PROJECT.md).
 
 Most of the code, tests, and documentation was written by AI assistants and directed by the project
 owner. GitHub Copilot co-authored the first version and wrote PR [#18](https://github.com/thanhtq2701-alt/quote-sim/pull/18).
-Claude wrote most of the rest, including this section.
+Claude wrote most of the rest, including this section. Only some commits carry an AI co-author line;
+this section applies to all of them.
 
 **What the project owner did**
 

@@ -295,9 +295,11 @@ class ApprovalWorkflow:
 
     def _require_transition(self, quote: Quote, action: Action) -> None:
         if (quote.state, action) not in TRANSITIONS:
-            raise InvalidTransition(
-                f"cannot {action.value} a quote in {quote.state.value}"
-            )
+            # The web page shows this text, so use plain words, not names such as "approve_quote".
+            verb = action.value.split("_")[0]
+            is_draft = quote.state is QuoteState.DRAFT
+            state = "a draft" if is_draft else quote.state.value.replace("_", " ")
+            raise InvalidTransition(f"cannot {verb} a quote that is {state}")
 
     def _record(
         self,
