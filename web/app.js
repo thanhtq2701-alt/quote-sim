@@ -106,7 +106,7 @@ async function api(path, body) {
 }
 
 /** Replay `steps`; only keep them if the server accepted the request as well-formed. */
-async function replaySteps(steps, { announceLast = true } = {}) {
+async function replaySteps(steps, { announceLast = true, showBanner = true } = {}) {
   state.busy = true;
   renderBusy();
   try {
@@ -126,6 +126,7 @@ async function replaySteps(steps, { announceLast = true } = {}) {
   } finally {
     state.busy = false;
     render();
+    if (showBanner) scrollToBanner();
   }
 }
 
@@ -225,6 +226,16 @@ function renderBanner() {
   ];
   // Unlike h(), replaceChildren() would show a missing part as the text "null".
   banner.replaceChildren(...parts.filter(Boolean));
+}
+
+/**
+ * On a phone the result of an action is drawn far below the button, so nothing seems to happen.
+ * Move only when the banner is not fully in view, so the page never jumps without a reason.
+ */
+function scrollToBanner() {
+  const { top, bottom } = $("banner").getBoundingClientRect();
+  const topBarBottom = document.querySelector(".topbar").getBoundingClientRect().bottom;
+  if (top < topBarBottom || bottom > window.innerHeight) $("banner").scrollIntoView();
 }
 
 function renderQuotes() {
@@ -404,6 +415,7 @@ function renderAddLine(quote) {
         if (!Number.isInteger(qty)) {
           state.banner = { kind: "refused", title: "Quantity must be a whole number.", notes: [] };
           renderBanner();
+          scrollToBanner();
           return;
         }
         if (!confirmLosingApproval(quote)) return;
@@ -541,7 +553,7 @@ async function start() {
   $("actor-select").addEventListener("change", (event) => {
     state.actor = event.target.value;
     // Same steps, different reader: replaying shows the quotes from the new user's point of view.
-    replaySteps(state.steps, { announceLast: false });
+    replaySteps(state.steps, { announceLast: false, showBanner: false });
   });
   $("agent-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -561,7 +573,7 @@ async function start() {
     replaySteps([], { announceLast: false });
   });
 
-  replaySteps([], { announceLast: false });
+  replaySteps([], { announceLast: false, showBanner: false });
 }
 
 start();

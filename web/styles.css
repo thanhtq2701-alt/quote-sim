@@ -242,6 +242,7 @@ table { border-collapse: collapse; width: 100%; }
 /* ----- banner ---------------------------------------------------------------------------- */
 
 .banner {
+  scroll-margin-top: 5.5rem; /* Keeps it clear of the sticky top bar when scrolled to. */
   padding: 0.8rem 1rem;
   border-radius: var(--radius);
   border-left: 4px solid var(--accent);
