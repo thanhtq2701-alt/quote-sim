@@ -30,6 +30,11 @@
       </section>
 
       <section class="card">
+        <h2>Try a scenario</h2>
+        <div id="scenarios" class="scenario-list"></div>
+      </section>
+
+      <section class="card">
         <h2>Ask the agent</h2>
         <p class="hint">A rule-based stand-in for an AI agent — no LLM. It drafts; humans decide.</p>
         <form id="agent-form" class="stack">
@@ -47,11 +52,6 @@
           <summary>Agent's discount rules</summary>
           <table class="mini" id="agent-rules"></table>
         </details>
-      </section>
-
-      <section class="card">
-        <h2>Try a scenario</h2>
-        <div id="scenarios" class="scenario-list"></div>
       </section>
 
       <section class="card">
@@ -82,7 +82,7 @@
         </div>
         <p class="hint">Append-only. Denied and failed attempts are recorded too. Times are simulated
           (one minute per entry).</p>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Audit log table">
           <table id="audit" class="audit"></table>
         </div>
         <p id="hidden-reads" class="muted small"></p>

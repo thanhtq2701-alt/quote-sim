@@ -194,6 +194,17 @@ def test_links_to_other_sites_open_in_new_tab_without_opener(port: int) -> None:
         assert "noopener" in link.get("rel", "").split(), link["href"]
 
 
+def test_audit_table_can_be_reached_with_the_keyboard(port: int) -> None:
+    # On a narrow screen the table scrolls sideways, and the arrow keys only scroll what has focus.
+    _, _, page = request(port, "GET", "/")
+    wrapper = re.search(r'<div ([^>]*)>\s*<table id="audit"', page.decode("utf-8"))
+    assert wrapper is not None
+
+    assert 'tabindex="0"' in wrapper[1]
+    assert 'role="region"' in wrapper[1]
+    assert 'aria-label="' in wrapper[1]
+
+
 def test_example_request_shown_on_the_page_is_understood(port: int) -> None:
     # Read from the page itself, so the example and the price lists cannot drift apart again.
     _, _, page = request(port, "GET", "/")

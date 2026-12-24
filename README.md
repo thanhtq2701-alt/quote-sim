@@ -153,7 +153,7 @@ https://quote-sim.onrender.com; see [docs/deployment.md](docs/deployment.md) for
 
 ## Test results
 
-Verified with `python -m pytest -q`: 209 tests passed.
+Verified with `python -m pytest -q`: 210 tests passed.
 
 - `tests/test_access.py` — 20 tests.
 - `tests/test_agent.py` — 33 tests.
@@ -163,7 +163,7 @@ Verified with `python -m pytest -q`: 209 tests passed.
 - `tests/test_evidence.py` — 16 tests.
 - `tests/test_interpret.py` — 11 tests.
 - `tests/test_pricing.py` — 14 tests.
-- `tests/test_server.py` — 35 tests.
+- `tests/test_server.py` — 36 tests.
 - `tests/test_service.py` — 32 tests.
 - `tests/test_users.py` — 5 tests.
 - `tests/test_views.py` — 8 tests.
